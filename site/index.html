@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Além do Lucro — Diogo Faria</title>
+  <meta name="description" content="Além do Lucro: sua vida é o seu maior negócio. O livro de Diogo Faria sobre o lucro que não aparece na planilha. Impresso, e-book e Kindle.">
+  <meta name="theme-color" content="#050505">
+  <meta property="og:title" content="Além do Lucro — Diogo Faria">
+  <meta property="og:description" content="Muitos empresários olham para o faturamento, mas não enxergam o lucro. Um livro sobre o maior negócio que você tem: a sua vida.">
+  <meta property="og:image" content="assets/img/capa-1400.jpg">
+  <meta property="og:type" content="book">
+  <link rel="preload" href="assets/fonts/Braynerd-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script>
+    document.documentElement.classList.add('js');
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.documentElement.classList.add('pre-split');
+      setTimeout(function () { document.documentElement.classList.remove('pre-split'); }, 2500);
+    }
+    // A abertura aparece em toda visita (só com JavaScript). ?balanco=0 entra direto no site.
+    (function () {
+      if (new URLSearchParams(location.search).get('balanco') !== '0') document.documentElement.classList.add('balanco-ativo');
+    })();
+  </script>
+</head>
+<body>
+
+<!-- ============ ABERTURA: O BALANÇO ============ -->
+<div class="balanco" id="balanco" role="dialog" aria-modal="true" aria-label="O Balanço: seis perguntas antes do livro">
+  <button class="balanco__pular" type="button" data-pular>Pular e ver o livro</button>
+  <div class="balanco__palco" data-palco aria-live="polite"></div>
+  <div class="balanca" data-balanca aria-hidden="true" hidden>
+    <div class="balanca__tabua" data-tabua>
+      <img class="balanca__camada" src="assets/img/balanca/tabua.webp" alt="" width="1600" height="905">
+      <img class="balanca__camada balanca__moedas" data-moedas src="assets/img/balanca/moedas.webp" alt="" width="1600" height="905">
+      <img class="balanca__camada balanca__familia" data-familia src="assets/img/balanca/familia.webp" alt="" width="1600" height="905">
+      <img class="balanca__camada balanca__coracao" data-coracao src="assets/img/balanca/coracao.webp" alt="" width="1600" height="905">
+    </div>
+    <img class="balanca__camada balanca__bola" src="assets/img/balanca/bola.webp" alt="" width="1600" height="905">
+  </div>
+</div>
+
+<!-- ============ HERO ============ -->
+<header class="barra" data-ink="#F2ECE2">
+  <a class="barra__marca" href="#topo">Além do Lucro</a>
+  <nav class="barra__nav" aria-label="Seções">
+    <a class="link" href="#autor">O autor</a>
+    <a class="link" href="#livro">O livro</a>
+    <a class="link barra__so-largo" href="#perguntas">Perguntas</a>
+  </nav>
+  <a class="botao botao--claro" href="#oferta">Quero o livro</a>
+</header>
+
+<main id="topo">
+<section class="hero" aria-labelledby="hero-titulo">
+  <div class="hero__palco">
+    <h1 class="hero__titulo" id="hero-titulo">
+      <span class="hero__l1">Sua vida é o</span>
+      <span class="hero__l2">seu maior negócio.</span>
+    </h1>
+
+    <div class="hero__objeto">
+      <video class="hero__video" data-loop autoplay muted loop playsinline preload="auto" poster="assets/video/livro-poster.jpg" width="900" height="1200" aria-label="O livro Além do Lucro em pé, sob uma luz quente que passa pela capa.">
+        <source src="assets/video/livro.mp4" type="video/mp4">
+      </video>
+    </div>
+
+    <p class="hero__apoio">O livro de Diogo Faria sobre o lucro que não aparece na planilha.</p>
+    <p class="hero__fatos">Impresso, e-book e Kindle<br>a partir de <span data-preco="ebook">R$ 29,90</span></p>
+    <a class="hero__refazer link-plain" href="?balanco=1" data-refazer hidden>Refazer o balanço</a>
+  </div>
+</section>
+
+<!-- ============ O LIVRO EM 3D (gira com a rolagem e com o arraste) ============ -->
+<section class="giro" data-giro aria-labelledby="giro-titulo">
+  <div class="giro__palco">
+    <div class="livro3d" data-livro3d tabindex="0" role="img" aria-label="O livro Além do Lucro em 3D: capa, lombada e contracapa. Arraste, ou use as setas, para girar.">
+      <div class="livro3d__corpo" data-corpo>
+        <img class="l3 l3--frente" src="assets/img/livro3d/frente.jpg" width="900" height="1299" alt="">
+        <img class="l3 l3--verso" src="assets/img/livro3d/verso.jpg" width="900" height="1299" alt="">
+        <img class="l3 l3--lombada" src="assets/img/livro3d/lombada.jpg" width="69" height="1299" alt="">
+        <img class="l3 l3--lado" src="assets/img/livro3d/miolo-lado.jpg" width="69" height="1299" alt="">
+        <img class="l3 l3--topo" src="assets/img/livro3d/miolo-topo.jpg" width="900" height="69" alt="">
+        <img class="l3 l3--base" src="assets/img/livro3d/miolo-topo.jpg" width="900" height="69" alt="">
+      </div>
+    </div>
+    <div class="giro__texto">
+      <h2 class="sr-only" id="giro-titulo">O livro por fora</h2>
+      <div class="giro__trecho is-on" data-trecho="0"><p class="giro__grande">Seis capítulos.</p><p class="giro__apoio">Seis contas que nenhum contador faz: as que mostram o que sobra de você no fim do dia.</p></div>
+      <div class="giro__trecho" data-trecho="1"><p class="giro__grande">Seis áreas da vida.</p><p class="giro__apoio">Tempo, família, saúde, emoções, mente e fé. Cada capítulo termina com exercícios para a semana seguinte.</p></div>
+      <div class="giro__trecho" data-trecho="2"><p class="giro__grande">Seu maior negócio.</p><p class="giro__apoio">“O maior negócio que podemos administrar é a própria vida.” Está na contracapa, e em cada página.</p></div>
+    </div>
+    <p class="giro__dica">Arraste para girar</p>
+  </div>
+</section>
+
+<!-- ============ ELE COMEÇOU SEM NADA ============ -->
+<section class="comeco" aria-label="Como tudo começou">
+  <div class="comeco__abre">
+    <div class="comeco__citacao">
+      <p class="comeco__grande" data-grande><span>Eu não tinha dinheiro,</span> <span>conhecimento nem network.</span></p>
+      <p class="comeco__frase" data-reveal>Mas tinha algo essencial: a atitude de começar.</p>
+      <p class="comeco__fonte" data-reveal>Diogo Faria, <cite>Além do Lucro</cite>, capítulo 1</p>
+    </div>
+    <video class="comeco__moedas" data-loop muted loop playsinline preload="none" poster="assets/video/abertura-moedas-poster.jpg" width="1600" height="900" aria-hidden="true"><source src="assets/video/abertura-moedas.mp4" type="video/mp4"></video>
+  </div>
+  <div class="comeco__cenas" data-cenas>
+    <div class="comeco__palco">
+      <figure class="cena" data-cena>
+        <div class="cena__midia"><video class="cena__video" data-loop muted loop playsinline preload="none" poster="assets/video/cena-mangueira-poster.jpg" width="1920" height="1080" aria-label="Uma mangueira carregada ao lado de um posto de estrada no interior, ao entardecer, com um caminhão na sombra."><source src="assets/video/cena-mangueira.mp4" type="video/mp4"></video></div>
+        <figcaption class="cena__legenda"><span class="cena__quando">Aos 12 anos</span><span class="cena__texto">Ele limpou o quintal de um vizinho em troca das mangas e foi vendê-las aos caminhoneiros do posto.</span><span class="ia">Cena ilustrativa gerada por IA</span></figcaption>
+      </figure>
+      <figure class="cena" data-cena>
+        <div class="cena__midia"><video class="cena__video" data-loop muted loop playsinline preload="none" poster="assets/video/cena-lanhouse-poster.jpg" width="1920" height="1080" aria-label="Uma lan house dos anos 2000 à noite, com fileiras de monitores acesos."><source src="assets/video/cena-lanhouse.mp4" type="video/mp4"></video></div>
+        <figcaption class="cena__legenda"><span class="cena__quando">Madrugada adentro</span><span class="cena__texto">Montou uma lan house com um sócio, junto com a lanchonete e o transporte escolar. Três negócios ao mesmo tempo.</span><span class="ia">Cena ilustrativa gerada por IA</span></figcaption>
+      </figure>
+      <figure class="cena" data-cena>
+        <div class="cena__midia"><video class="cena__video" data-loop muted loop playsinline preload="none" poster="assets/video/cena-cabo-poster.jpg" width="1920" height="1080" aria-label="Mãos crimpando um conector de rede num cabo, com um monitor antigo ao fundo."><source src="assets/video/cena-cabo.mp4" type="video/mp4"></video></div>
+        <figcaption class="cena__legenda"><span class="cena__quando">Sem curso, sem dinheiro</span><span class="cena__texto">Não sabia nem crimpar um cabo de rede. Aprendeu no YouTube e trabalhando de graça ao lado dos técnicos dos provedores.</span><span class="ia">Cena ilustrativa gerada por IA</span></figcaption>
+      </figure>
+      <figure class="cena" data-cena>
+        <div class="cena__midia"><video class="cena__video" data-loop muted loop playsinline preload="none" poster="assets/video/cena-fibra-poster.jpg" width="1920" height="1080" aria-label="Pulsos de luz atravessando fibras ópticas."><source src="assets/video/cena-fibra.mp4" type="video/mp4"></video></div>
+        <figcaption class="cena__legenda"><span class="cena__quando">De porta em porta</span><span class="cena__texto">Da internet discada à fibra óptica, o provedor cresceu até conquistar licença para operar em todo o Brasil.</span><span class="ia">Cena ilustrativa gerada por IA</span></figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- ============ QUEM É DIOGO ============ -->
+<section class="autor" id="autor" aria-labelledby="autor-titulo" data-ink="#161412">
+  <h2 class="sr-only" id="autor-titulo">Quem é Diogo Faria</h2>
+  <div class="autor__cena">
+    <p class="autor__nome" aria-hidden="true"><span class="autor__l1">Diogo</span><span class="autor__l2">Faria</span></p>
+    <img class="autor__figura" src="assets/img/diogo-recorte.webp" width="1400" height="1775" alt="Diogo Faria, de terno escuro e camisa branca, com a mão no queixo." loading="lazy">
+    <div class="autor__texto">
+      <p class="autor__bio" data-reveal><strong>Diogo Faria</strong> começou aos 12 anos vendendo mangas para caminhoneiros num posto do interior.</p>
+      <p class="autor__bio autor__bio--suave" data-reveal>Passou por lanchonete, abatedouro de frango, transporte escolar e lan house até montar, de porta em porta, um provedor de internet com licença para operar em todo o Brasil. Cresceu com o pai no alcoolismo e a mãe sustentando a casa sozinha. Hoje é casado com a sócia da primeira hora, cristão e triatleta.</p>
+    </div>
+  </div>
+  <ul class="autor__numeros" aria-label="Diogo em números">
+    <li><span class="autor__num" data-conta="12">12</span><span class="autor__rotulo">anos de idade na primeira venda</span></li>
+    <li><span class="autor__num">4h30</span><span class="autor__rotulo">a hora em que o dia dele começa</span></li>
+    <li><span class="autor__num" data-conta="4">4</span><span class="autor__rotulo">filhos, e o maior compromisso dele</span></li>
+    <li><span class="autor__num" data-conta="20" data-depois="+">20+</span><span class="autor__rotulo">anos empreendendo</span></li>
+  </ul>
+</section>
+
+<!-- ============ DEDICATÓRIA ============ -->
+<section class="dedica" aria-labelledby="dedica-titulo" data-ink="#F2ECE2">
+  <h2 class="dedica__titulo" id="dedica-titulo" data-titulo>Eu sei o que é<br>crescer com ausência.</h2>
+  <p class="dedica__frase" data-palavras>Por isso, todos os dias eu decido ser presença. Vocês não são apenas meu maior investimento. Vocês são o meu maior compromisso.</p>
+  <p class="dedica__fonte">Da dedicatória aos filhos, página 6</p>
+</section>
+
+<!-- ============ A HISTÓRIA IMPROVÁVEL ============ -->
+<section class="historia" aria-labelledby="historia-titulo" data-ink="#161412">
+  <div class="historia__trilho" data-trilho>
+    <div class="historia__abre">
+      <h2 class="historia__titulo" id="historia-titulo" data-titulo>Do quintal<br>ao provedor.</h2>
+      <p class="historia__intro">Onze fases. Nenhuma começou com dinheiro, conhecimento ou network.</p>
+      <p class="historia__dica" aria-hidden="true">Continue rolando</p>
+    </div>
+    <ol class="historia__fases">
+      <li class="fase">
+        <figure class="fase__foto"><img src="assets/video/cena-mangueira-poster.jpg" width="1200" height="900" alt="" loading="lazy"></figure>
+        <p class="fase__quando">12 anos</p>
+        <p class="fase__fez">Limpou o quintal de um vizinho em troca das mangas e vendeu no posto, para os caminhoneiros.</p>
+        <p class="fase__licao">Teste com propósito</p>
+      </li>
+      <li class="fase">
+        <figure class="fase__foto"><img src="assets/img/trajetoria/fase-escola.jpg" width="1200" height="900" alt="" loading="lazy"></figure>
+        <p class="fase__quando">Na escola</p>
+        <p class="fase__fez">Comprou quebra-queixo em sociedade com um amigo e vendeu mais barato que a cantina.</p>
+        <p class="fase__licao">Ideia pequena vira negócio</p>
+      </li>
+      <li class="fase">
+        <figure class="fase__foto"><img src="assets/img/trajetoria/fase-lanchonete.jpg" width="1200" height="900" alt="" loading="lazy"></figure>
+        <p class="fase__quando">Jovem aprendiz</p>
+        <p class="fase__fez">Numa rede de lanchonetes, aprendeu molhos, temperos, pontos de carne e montagem.</p>
+        <p class="fase__licao">Um ofício para depois</p>
+      </li>
+      <li class="fase">
+        <figure class="fase__foto"><img src="assets/img/trajetoria/fase-abatedouro.jpg" width="1200" height="900" alt="" loading="lazy"></figure>
+        <p class="fase__quando">Abatedouro</p>
+        <p class="fase__fez">Do setor de abate à logística, digitalizando planilhas que eram feitas à mão.</p>
+        <p class="fase__licao">Tecnologia gera resultado</p>
+      </li>
+      <li class="fase">
+        <figure class="fase__foto"><img src="assets/img/trajetoria/fase-acai.jpg" width="1200" height="900" alt="" loading="lazy"></figure>
+        <p class="fase__quando">Açaí</p>
+        <p class="fase__fez">Vendeu açaí para a fábrica inteira e escolheu largar para continuar aprendendo.</p>
+        <p class="fase__licao">Aprender vale mais que o caixa</p>
+      </li>
+      <li class="fase">
+        <figure class="fase__foto"><img src="assets/img/trajetoria/fase-van.jpg" width="1200" height="900" alt="" loading="lazy"></figure>
+        <p class="fase__quando">Aos 20</p>
+        <p class="fase__fez">Transporte escolar de dia e uma lanchonete montada com um investidor à noite.</p>
+        <p class="fase__licao">“O que eu preciso para avançar?”</p>
+      </li>
+      <li class="fase">
+        <figure class="fase__foto"><img src="assets/video/cena-lanhouse-poster.jpg" width="1200" height="900" alt="" loading="lazy"></figure>
+        <p class="fase__quando">Lan house</p>
+        <p class="fase__fez">Montou com um sócio, madrugada adentro, sem saber nem crimpar um cabo de rede.</p>
+        <p class="fase__licao">A atitude de começar</p>
+      </li>
+      <li class="fase">
+        <figure class="fase__foto"><img src="assets/video/cena-cabo-poster.jpg" width="1200" height="900" alt="" loading="lazy"></figure>
+        <p class="fase__quando">Provedor</p>
+        <p class="fase__fez">Trabalhou de graça para aprender. Ofertou, vendeu e instalou de porta em porta.</p>
+        <p class="fase__licao">Conhecimento praticado</p>
+      </li>
+      <li class="fase">
+        <figure class="fase__foto"><img src="assets/img/trajetoria/fase-fibra.jpg" width="1200" height="900" alt="" loading="lazy"></figure>
+        <p class="fase__quando">Empresa</p>
+        <p class="fase__fez">Licença para todo o Brasil, folha de pagamento, RH, sócios, recomeços e até roubos.</p>
+        <p class="fase__licao">Visão sem pessoas é só ideia</p>
+      </li>
+      <li class="fase">
+        <figure class="fase__foto"><img src="assets/img/trajetoria/fase-hospital.jpg" width="1200" height="900" alt="" loading="lazy"></figure>
+        <p class="fase__quando">Hospital</p>
+        <p class="fase__fez">Obstrução intestinal e doença autoimune. A médica receitou: “não se estresse”.</p>
+        <p class="fase__licao">Não existe farmácia que venda isso</p>
+      </li>
+      <li class="fase">
+        <figure class="fase__foto"><img src="assets/img/trajetoria/fase-hoje.jpg" width="1200" height="900" alt="" loading="lazy"></figure>
+        <p class="fase__quando">Hoje</p>
+        <p class="fase__fez">Triatlo às 5h, quatro filhos, as filhas na escola às 6h30, uma empresa estruturada.</p>
+        <p class="fase__licao">O lucro é consequência</p>
+      </li>
+    </ol>
+  </div>
+  <div class="historia__barra" aria-hidden="true"><span data-barra></span></div>
+  <p class="historia__ia">Imagens ilustrativas geradas por IA.</p>
+</section>
+
+<!-- ============ A BALANÇA EM TRÊS DISTÂNCIAS ============ -->
+<section class="zoom" aria-labelledby="zoom-titulo" data-scrub data-ink="#161412">
+  <div class="zoom__palco">
+    <h2 class="zoom__titulo" id="zoom-titulo">
+      <span class="zoom__a">Lucro não é destino.</span>
+      <span class="zoom__b">É consequência.</span>
+    </h2>
+    <div class="zoom__quadro">
+      <video data-scrub-video muted playsinline preload="metadata" poster="assets/video/balanca-poster.jpg" width="1280" height="720" aria-label="A balança da capa: moedas caem de um lado e a tábua pende; depois o coração da família acende e a balança volta ao equilíbrio.">
+        <source src="assets/video/balanca-scrub.mp4" type="video/mp4">
+      </video>
+    </div>
+    <p class="zoom__legenda">“O lucro financeiro é o reflexo de uma vida em ordem.” Conclusão, página 105.</p>
+  </div>
+</section>
+
+<!-- ============ O QUE TEM DENTRO ============ -->
+<section class="sumario" id="livro" aria-labelledby="sumario-titulo" data-ink="#F2ECE2">
+  <h2 class="sumario__titulo" id="sumario-titulo" data-titulo>Seis contas<br>para fechar.</h2>
+  <p class="sumario__apoio" data-reveal>Cada capítulo termina com exercícios práticos: o mapa do seu tempo, dez minutos de presença total, um compromisso assinado consigo mesmo, a lista de quem te abastece e de quem te drena.</p>
+  <table class="sumario__lista">
+    <caption class="sr-only">Sumário do livro</caption>
+    <thead class="sr-only"><tr><th scope="col">Capítulo</th><th scope="col">Uma frase</th><th scope="col">Página</th></tr></thead>
+    <tbody>
+      <tr data-area="tempo" data-reveal><th scope="row">Minha história</th><td>“Em cada teste, ou você aprende ou você cresce.”</td><td class="nums">14</td></tr>
+      <tr data-area="familia" data-reveal><th scope="row">Família</th><td>“Se o momento é curto, que seja inteiro.”</td><td class="nums">40</td></tr>
+      <tr data-area="saude" data-reveal><th scope="row">Saúde física</th><td>“Com saúde você pode gerar riqueza, mas com riqueza não se compra saúde.”</td><td class="nums">58</td></tr>
+      <tr data-area="emocional" data-reveal><th scope="row">Força emocional</th><td>“Amar não é algo que se compra. É uma decisão. Uma escolha diária.”</td><td class="nums">74</td></tr>
+      <tr data-area="intelectual" data-reveal><th scope="row">Intelectual</th><td>“Conhecimento que não gera ação se torna apenas peso acumulado.”</td><td class="nums">84</td></tr>
+      <tr data-area="espiritual" data-reveal><th scope="row">Espiritual</th><td>“Não é porque você não acredita que Deus deixa de existir.”</td><td class="nums">96</td></tr>
+    </tbody>
+  </table>
+  <p class="sumario__seu" data-seu-balanco hidden></p>
+</section>
+
+<!-- ============ OFERTA ============ -->
+<section class="oferta" id="oferta" aria-labelledby="oferta-titulo" data-ink="#161412">
+  <h2 class="oferta__frase" id="oferta-titulo" data-titulo>O livro na sua casa<br>por <span class="oferta__preco" data-preco="impresso">R$ 59,90</span></h2>
+  <div class="oferta__base" data-reveal>
+    <p class="oferta__apoio">Edição impressa, 108 páginas, 15,8 × 22,8 cm. Enviada pelos Correios com código de rastreio; o frete é calculado pelo seu CEP.</p>
+    <div class="oferta__acoes">
+      <button class="botao botao--acento" type="button" data-comprar="impresso">Comprar o impresso</button>
+      <button class="oferta__link link-plain" type="button" data-comprar="ebook">Prefere ler agora? E-book em PDF por <span data-preco="ebook">R$ 29,90</span></button>
+      <a class="oferta__link link-plain" href="#kindle" data-kindle>Ler no Kindle, pela Amazon</a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PERGUNTAS ============ -->
+<section class="faq" id="perguntas" aria-labelledby="faq-titulo" data-ink="#161412">
+  <div class="faq__lista">
+    <div class="faq__linha faq__linha--titulo"><h2 id="faq-titulo" class="faq__titulo">Antes de comprar</h2></div>
+    <div class="faq__linha" data-reveal><h3 class="faq__q">É só para empresários?</h3><p class="faq__r">Não. A linguagem é de negócios, mas o assunto é a vida: tempo, família, saúde, emoções, estudo e fé. Serve para quem trabalha muito e sente que alguma coisa ficou para trás.</p></div>
+    <div class="faq__linha" data-reveal><h3 class="faq__q">O livro é religioso?</h3><p class="faq__r">Diogo é cristão e isso aparece ao longo do livro, que tem um capítulo inteiro sobre espiritualidade. Nas palavras dele: “não estou aqui para te convencer de nada. A decisão é sua.”</p></div>
+    <div class="faq__linha" data-reveal><h3 class="faq__q">Quanto tempo leva para ler?</h3><p class="faq__r">São 108 páginas, dá para ler num fim de semana. Os exercícios no fim de cada capítulo são para a semana seguinte.</p></div>
+    <div class="faq__linha" data-reveal><h3 class="faq__q">E-book ou Kindle?</h3><p class="faq__r">O e-book é um PDF enviado para o seu e-mail assim que o pagamento é confirmado. O Kindle é comprado na Amazon e lido no aplicativo ou no aparelho Kindle.</p></div>
+    <div class="faq__linha" data-reveal><h3 class="faq__q">Quanto custa o frete?</h3><p class="faq__r">Depende do seu CEP. Na compra você vê as opções dos Correios (PAC e SEDEX) com preço e prazo antes de pagar.</p></div>
+    <div class="faq__linha" data-reveal><h3 class="faq__q">Posso comprar para a minha equipe?</h3><p class="faq__r">Pode, e o livro foi escrito pensando nisso: “Nenhum CNPJ prospera se os CPFs não estiverem alinhados.” Para dez exemplares ou mais, fale com a gente pelo e-mail no fim da página.</p></div>
+    <div class="faq__linha" data-reveal><h3 class="faq__q">E se eu me arrepender?</h3><p class="faq__r">Você tem sete dias, a partir do recebimento, para desistir da compra, como garante o Código de Defesa do Consumidor.</p></div>
+  </div>
+</section>
+
+<!-- ============ FECHAMENTO ============ -->
+<section class="fecho" aria-labelledby="fecho-titulo" data-ink="#F2ECE2">
+  <h2 class="fecho__titulo" id="fecho-titulo" data-titulo>Cuide do que <video class="fecho__janela" data-loop muted loop playsinline preload="none" poster="assets/video/balanca-poster.jpg" width="1280" height="720" aria-label="realmente: a balança da capa, com moedas de um lado e a família do outro, voltando ao equilíbrio"><source src="assets/video/balanca.mp4" type="video/mp4"></video><br>importa.</h2>
+  <div class="fecho__base" data-reveal>
+    <p class="fecho__apoio">“Todo resultado começa com uma decisão: cuidar do que realmente importa.” A sua pode começar com um livro de 108 páginas.</p>
+    <a class="botao botao--acento" href="#oferta">Quero o livro</a>
+  </div>
+</section>
+</main>
+
+<!-- ============ RODAPÉ ============ -->
+<footer class="rodape" data-ink="#0A0A09">
+  <div class="rodape__topo">
+    <p><span class="rodape__marca">Além do Lucro</span><br>Sua vida é o seu maior negócio. Um livro de Diogo Faria, publicado pela Palavras dos Céus, 2026. ISBN 978-65-84176-28-7.</p>
+    <a class="link-plain" href="#topo">Voltar ao topo</a>
+  </div>
+  <a class="rodape__contato" href="mailto:contato@alemdolucro.com.br" data-contato><span>contato</span><span>@alemdolucro.com.br</span></a>
+  <div class="rodape__meta">
+    <p><a class="link-plain" href="privacidade.html">Privacidade</a> · <a class="link-plain" href="trocas.html">Trocas e devoluções</a></p>
+    <p class="rodape__creditos">Cenas ilustrativas, a balança animada e o livro em movimento foram gerados com IA (Higgsfield) a partir da capa e do retrato oficiais. Nenhuma delas é foto real da vida do Diogo.</p>
+    <p>Barueri, SP · 2026</p>
+  </div>
+</footer>
+
+<!-- ============ CHECKOUT ============ -->
+<dialog class="checkout" id="checkout" aria-labelledby="checkout-titulo">
+  <form class="checkout__form" data-checkout novalidate>
+    <div class="checkout__topo">
+      <h2 class="checkout__titulo" id="checkout-titulo">Finalizar compra</h2>
+      <button class="checkout__fechar link-plain" type="button" data-fechar>Fechar</button>
+    </div>
+
+    <fieldset class="checkout__formatos">
+      <legend>Formato</legend>
+      <label><input type="radio" name="formato" value="impresso" checked> Impresso <span data-preco="impresso">R$ 59,90</span> + frete</label>
+      <label><input type="radio" name="formato" value="ebook"> E-book em PDF <span data-preco="ebook">R$ 29,90</span></label>
+    </fieldset>
+
+    <div class="checkout__campos">
+      <label class="campo campo--largo">Nome completo<input class="field" name="nome" autocomplete="name" required></label>
+      <label class="campo">E-mail<input class="field" name="email" type="email" autocomplete="email" required></label>
+      <label class="campo">Celular<input class="field" name="celular" type="tel" autocomplete="tel" inputmode="tel" required></label>
+      <label class="campo">CPF<input class="field" name="cpf" inputmode="numeric" autocomplete="off" required></label>
+    </div>
+
+    <div class="checkout__entrega" data-entrega>
+      <div class="checkout__campos">
+        <label class="campo">CEP<input class="field" name="cep" inputmode="numeric" autocomplete="postal-code" required></label>
+        <label class="campo campo--largo">Endereço<input class="field" name="rua" autocomplete="address-line1" required></label>
+        <label class="campo">Número<input class="field" name="numero" required></label>
+        <label class="campo">Complemento<input class="field" name="complemento" autocomplete="address-line2"></label>
+        <label class="campo">Bairro<input class="field" name="bairro" required></label>
+        <label class="campo">Cidade<input class="field" name="cidade" autocomplete="address-level2" required></label>
+        <label class="campo">UF<input class="field" name="uf" maxlength="2" autocomplete="address-level1" required></label>
+      </div>
+      <fieldset class="checkout__fretes" data-fretes hidden>
+        <legend>Entrega</legend>
+        <div data-fretes-lista></div>
+      </fieldset>
+    </div>
+
+    <div class="checkout__fim">
+      <p class="checkout__total">Total: <strong data-total>R$ 59,90</strong></p>
+      <button class="botao botao--acento" type="submit" data-pagar>Ir para o pagamento</button>
+    </div>
+    <p class="checkout__nota">Você escolhe Pix, cartão ou boleto na próxima tela, num ambiente seguro do Asaas.</p>
+    <p class="checkout__msg" data-msg role="status"></p>
+  </form>
+</dialog>
+
+<script src="assets/vendor/gsap.min.js"></script>
+<script src="assets/vendor/ScrollTrigger.min.js"></script>
+<script src="assets/vendor/SplitText.min.js"></script>
+<script src="assets/vendor/lenis.min.js"></script>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/balanco.js"></script>
+<script src="assets/js/pagina.js"></script>
+<script src="assets/js/checkout.js"></script>
+<script src="assets/js/movimento.js"></script>
+</body>
+</html>

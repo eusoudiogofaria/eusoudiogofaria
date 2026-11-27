@@ -1,0 +1,116 @@
+# Além do Lucro — site de vendas
+
+```
+site/            a página (HTML, CSS, JS, imagens, vídeos). Estática: sobe em qualquer hospedagem.
+api/             o servidor de pagamento e entrega (Cloudflare Worker): Asaas, Melhor Envio, e-book.
+PLANO-PAGINA-DE-VENDAS.md   o plano completo (conceito, roteiro da abertura, arquitetura).
+```
+
+## Ver a página no seu computador
+
+```bash
+cd site && python3 -m http.server 8000
+```
+
+Abra `http://localhost:8000`. A abertura em tela preta aparece só na primeira visita. Para vê-la de novo use `http://localhost:8000/?balanco=1`; para pular, `?balanco=0`.
+
+## O que ainda precisa de vocês antes de lançar
+
+| O quê | Onde mexer |
+|---|---|
+| Preços reais (impresso e e-book) | `site/assets/js/config.js` **e** `api/wrangler.toml` (`PRECO_IMPRESSO`, `PRECO_EBOOK`) |
+| Link do Kindle na Amazon | `site/assets/js/config.js` → `kindleUrl` |
+| E-mail de contato e domínio | `config.js` → `contato`; `wrangler.toml` → `SITE_URL`; links nas páginas de privacidade/trocas |
+| Licença web da fonte Braynerd (a fonte da capa) | Comprar a licença de webfont do autor (Bangkit Tri Setiadi). O arquivo atual só permite impressão. |
+| Aprovação do Diogo: foto reiluminada em fundo creme | `site/assets/img/diogo-recorte.webp` (rosto e roupa originais; só o fundo e a luz mudaram) |
+| Textos de privacidade e trocas | `site/privacidade.html`, `site/trocas.html` (rascunhos para o jurídico) |
+| Depoimentos reais (se houver) | Não há nenhum na página; nada foi inventado. |
+
+## Colocar no ar
+
+**1. A página** (Cloudflare Pages, gratuito):
+
+```bash
+npx wrangler pages deploy site --project-name alem-do-lucro
+```
+
+Depois aponte o domínio (ex.: `alemdolucro.com.br`) no painel do Cloudflare.
+
+**2. A API** (Cloudflare Worker, no mesmo domínio em `/api/*`):
+
+```bash
+cd api && npm install
+```
+
+```bash
+npx wrangler d1 create alem-do-lucro
+```
+
+Cole o `database_id` que aparecer em `wrangler.toml`, e então:
+
+```bash
+npx wrangler d1 execute alem-do-lucro --remote --file=schema.sql
+```
+
+```bash
+npx wrangler r2 bucket create alem-do-lucro-arquivos
+```
+
+```bash
+npx wrangler r2 object put alem-do-lucro-arquivos/alem-do-lucro.pdf --file "../Diogo Faria/Livro Além do Lucro/Digital/Pdf - Miolo - Além do Lucro - Diogo Faria.pdf" --remote
+```
+
+Cadastre cada chave (lista em `api/.dev.vars.example`) com `npx wrangler secret put NOME`, descomente `routes` no `wrangler.toml` e publique:
+
+```bash
+npx wrangler deploy
+```
+
+**3. Contas que o vendedor (CNPJ de quem vende) precisa abrir**
+
+- **Asaas** (recebe Pix, cartão e boleto). Gere a chave de API. Crie um webhook apontando para `https://SEU-DOMINIO/api/webhook/asaas` com os eventos de cobrança e um token, o mesmo que vai em `ASAAS_WEBHOOK_TOKEN`. Cadastre o domínio do site em Minha Conta para o redirecionamento depois do pagamento funcionar. Teste primeiro no sandbox (`ASAAS_AMBIENTE = "sandbox"`).
+- **Melhor Envio** (frete dos Correios sem contrato). Gere um token com as permissões de cotação e carrinho e coloque saldo para comprar etiquetas. Preencha o endereço do remetente em `wrangler.toml`.
+- **Resend** (e-mails de entrega). Verifique o domínio para enviar de `livro@seudominio`.
+- **Amazon KDP** (Kindle). Suba o arquivo `Diogo Faria/Livro Além do Lucro/Kindle/*.kpf` e cole o link da página do livro em `config.js`.
+
+**Como funciona uma venda:** checkout na página → a API recalcula preço e frete → cria a cobrança no Asaas → o comprador paga na fatura do Asaas → o webhook confirma →
+- **e-book:** e-mail com link de 7 dias para um PDF com nome e e-mail do comprador carimbados no rodapé;
+- **impresso:** a etiqueta entra no carrinho do Melhor Envio e alguém da equipe confere e compra a etiqueta no painel. A compra fica manual de propósito, porque debita saldo.
+
+## Movimento (GSAP)
+
+`site/assets/vendor/` traz GSAP 3.15 (com ScrollTrigger e SplitText, licença gratuita) e Lenis 1.3 (rolagem suave, só no computador). O movimento todo está em `site/assets/js/movimento.js`:
+
+- **Topo:** o título sobe letra por letra e o livro surge. Ao rolar, as linhas se afastam e o livro cresce.
+- **Livro 3D:** montado em CSS com a capa, a lombada e a contracapa reais da gráfica. Gira com a rolagem e pode ser girado arrastando (mouse ou dedo) ou com as setas.
+- **História:** um palco fixo com 4 cenas em vídeo de tela cheia. A legenda sai, a nova cena entra com cortina e o novo título sobe.
+- **Diogo:** o nome em bronze entra letra por letra e as duas linhas correm em sentidos opostos com o Diogo na frente, como o boneco da capa na frente do "LUCRO". Uma faixa de números conta 12, 4h30, 4 e 20+.
+- **Dedicatória:** campo bronze com a frase aos filhos (p. 6). As palavras acendem uma a uma com a rolagem.
+- **Trajetória:** linha do tempo horizontal fixa na tela, com 11 fases, fotos com parallax e barra de progresso.
+- **Balança em tela cheia:** a rolagem controla o vídeo, para frente e para trás. "É consequência" aparece quando ela volta ao equilíbrio.
+- **Abertura:** uma vinheta de moedas caindo, depois a balança em camadas que pende conforme as respostas e reage ao mouse.
+- **Movimento reduzido:** quem ativa essa opção no sistema vê tudo parado, legível e completo.
+
+## Vídeos e imagens gerados com IA (Higgsfield)
+
+| Arquivo | Onde aparece | Feito a partir de |
+|---|---|---|
+| `video/livro.mp4` | topo: o livro com luz passando pela capa | foto de produto gerada a partir da capa real |
+| `video/abertura-moedas.mp4` | vinheta da abertura | ilustração da capa recriada sem letras |
+| `img/balanca/*.webp` | a balança interativa da abertura (5 camadas) | idem, recortada com fundo transparente |
+| `video/balanca.mp4`, `video/balanca-scrub.mp4` | fim da abertura, "Lucro não é destino" e a frase final | idem |
+| `video/cena-mangueira.mp4`, `cena-lanhouse.mp4`, `cena-cabo.mp4`, `cena-fibra.mp4` | as 4 cenas da história, marcadas como IA | só texto |
+| `img/trajetoria/fase-*.jpg` | as 11 fases da linha do tempo horizontal (7 imagens novas + quadros das cenas), marcadas como IA | só texto |
+| `img/diogo-recorte.webp` | seção do Diogo | a foto oficial dele, reiluminada em fundo creme (Seedream) e recortada. O rosto e a roupa são os originais. **Mostrar ao Diogo antes de publicar.** |
+
+O livro 3D não usa IA: são as artes da gráfica (`img/livro3d/`).
+
+## Extras (fora do site)
+
+`extras/3d/` guarda uma versão em 3D real (Three.js) da seção "Eu não tinha dinheiro…", com a balança e a moeda geradas no Higgsfield. Ela não está em uso: o site usa o vídeo das moedas.
+
+## Testes
+
+```bash
+cd api && npm test
+```

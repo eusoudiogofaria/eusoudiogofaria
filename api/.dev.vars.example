@@ -1,0 +1,7 @@
+# Copie para .dev.vars (local) ou cadastre cada um com `npx wrangler secret put NOME`.
+# Nunca coloque estes valores no código nem no Git.
+ASAAS_API_KEY=
+ASAAS_WEBHOOK_TOKEN=        # o mesmo token digitado ao criar o webhook no painel do Asaas
+MELHORENVIO_TOKEN=
+RESEND_API_KEY=
+LINK_SECRET=                # texto aleatório longo, usado para assinar os links do e-book

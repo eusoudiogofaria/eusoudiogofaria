@@ -1,0 +1,10 @@
+# arquivos do livro (e-book à venda e arquivos de gráfica) ficam fora do repositório
+Diogo Faria/
+# ferramentas e temporários
+node_modules/
+.taste-skill/
+.DS_Store
+.claude/
+# segredos da API
+api/.dev.vars
+api/.wrangler/

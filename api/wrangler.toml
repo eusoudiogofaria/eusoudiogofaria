@@ -1,0 +1,42 @@
+# API da página Além do Lucro (Cloudflare Worker).
+# Os segredos (chaves) NÃO ficam aqui: use `npx wrangler secret put NOME` para cada um listado em .dev.vars.example.
+name = "alem-do-lucro-api"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Rodar a API no mesmo domínio do site: alemdolucro.com.br/api/*
+# routes = [{ pattern = "alemdolucro.com.br/api/*", zone_name = "alemdolucro.com.br" }]
+
+[vars]
+SITE_URL = "https://alemdolucro.com.br"   # ⚠️ trocar pelo domínio real
+ASAAS_AMBIENTE = "sandbox"                 # "producao" no lançamento
+MELHORENVIO_AMBIENTE = "sandbox"           # "producao" no lançamento
+PRECO_IMPRESSO = "59.90"                   # ⚠️ preço de exemplo
+PRECO_EBOOK = "29.90"                      # ⚠️ preço de exemplo
+SERVICOS_FRETE = "1,2"                     # 1 = PAC, 2 = SEDEX
+EBOOK_CHAVE = "alem-do-lucro.pdf"
+DECLARACAO_CONTEUDO = "0"                  # "1" para enviar com declaração de conteúdo em vez de NF-e
+# Remetente (quem posta o livro) ⚠️ preencher
+REMETENTE_NOME = ""
+REMETENTE_TELEFONE = ""
+REMETENTE_EMAIL = ""
+REMETENTE_CNPJ = ""
+REMETENTE_CPF = ""
+REMETENTE_RUA = ""
+REMETENTE_NUMERO = ""
+REMETENTE_BAIRRO = ""
+REMETENTE_CIDADE = ""
+REMETENTE_UF = ""
+REMETENTE_CEP = ""
+EMAIL_REMETENTE = "Além do Lucro <livro@alemdolucro.com.br>"
+AVISO_EMAIL = ""                           # quem recebe aviso de pedido impresso novo
+
+[[d1_databases]]
+binding = "DB"
+database_name = "alem-do-lucro"
+database_id = "PREENCHER-APOS-CRIAR"       # npx wrangler d1 create alem-do-lucro
+
+[[r2_buckets]]
+binding = "ARQUIVOS"
+bucket_name = "alem-do-lucro-arquivos"     # guarda o PDF do e-book (privado)
