@@ -10,6 +10,11 @@
     const v = cfg.precos && cfg.precos[el.dataset.preco];
     if (typeof v === 'number') el.textContent = brl(v);
   });
+  // preço "de": o valor que, com 30% de desconto, dá o preço atual
+  document.querySelectorAll('[data-preco-de]').forEach((el) => {
+    const v = cfg.precos && cfg.precos.impresso;
+    if (typeof v === 'number') el.textContent = brl(Math.round((v / (1 - (cfg.desconto ?? 0.3))) * 100) / 100);
+  });
   const kindle = document.querySelector('[data-kindle]');
   if (kindle) {
     if (cfg.kindleUrl) { kindle.href = cfg.kindleUrl; kindle.target = '_blank'; kindle.rel = 'noopener'; }

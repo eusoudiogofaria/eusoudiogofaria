@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/style.css?v=9">
+  <link rel="stylesheet" href="assets/css/style.css?v=10">
   <script>
     document.documentElement.classList.add('js');
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -69,7 +69,7 @@
     </div>
 
     <p class="hero__apoio">O livro de Diogo Faria sobre o lucro que não aparece na planilha.</p>
-    <p class="hero__fatos">Impresso, frete grátis<br>e e-book no Kindle</p>
+    <p class="hero__fatos">30% off e frete grátis<br>para todo o Brasil</p>
     <a class="hero__refazer link-plain" href="?balanco=1" data-refazer hidden>Refazer o balanço</a>
   </div>
 </section>
@@ -273,11 +273,22 @@
 
 <!-- ============ OFERTA ============ -->
 <section class="oferta" id="oferta" aria-labelledby="oferta-titulo" data-ink="#161412">
-  <h2 class="oferta__frase" id="oferta-titulo" data-titulo>O livro na sua casa<br>por <span class="oferta__preco" data-preco="impresso">R$ 59,90</span></h2>
+  <h2 class="oferta__frase" id="oferta-titulo" data-titulo>O livro na sua casa<br>com 30% de desconto.</h2>
+  <div class="oferta__cartaz" data-reveal>
+    <div class="oferta__precos">
+      <p class="oferta__selo">30% off</p>
+      <p class="oferta__de">De <s data-preco-de>R$ 85,57</s></p>
+      <p class="oferta__por"><span class="oferta__por-rotulo">por</span> <span class="oferta__valor" data-preco="impresso">R$ 59,90</span></p>
+    </div>
+    <div class="oferta__frete">
+      <p class="oferta__frete-titulo">Frete grátis</p>
+      <p class="oferta__frete-texto">para todo o Brasil, pelos Correios, com código de rastreio.</p>
+    </div>
+  </div>
   <div class="oferta__base" data-reveal>
-    <p class="oferta__apoio">Edição impressa, 108 páginas, 15,8 × 22,8 cm. Frete grátis para todo o Brasil, pelos Correios, com código de rastreio.</p>
+    <p class="oferta__apoio">Edição impressa, 108 páginas, 15,8 × 22,8 cm. Você paga só o livro: a entrega é por nossa conta.</p>
     <div class="oferta__acoes">
-      <button class="botao botao--acento" type="button" data-comprar="impresso">Comprar o impresso</button>
+      <button class="botao botao--acento oferta__botao" type="button" data-comprar="impresso">Comprar com 30% off</button>
       <a class="oferta__link link-plain" href="#kindle" data-kindle>Prefere o e-book? Só no Kindle, pela Amazon</a>
     </div>
   </div>
@@ -363,10 +374,10 @@
 <script src="assets/vendor/ScrollTrigger.min.js"></script>
 <script src="assets/vendor/SplitText.min.js"></script>
 <script src="assets/vendor/lenis.min.js"></script>
-<script src="assets/js/config.js?v=9"></script>
-<script src="assets/js/balanco.js?v=9"></script>
-<script src="assets/js/pagina.js?v=9"></script>
-<script src="assets/js/checkout.js?v=9"></script>
-<script src="assets/js/movimento.js?v=9"></script>
+<script src="assets/js/config.js?v=10"></script>
+<script src="assets/js/balanco.js?v=10"></script>
+<script src="assets/js/pagina.js?v=10"></script>
+<script src="assets/js/checkout.js?v=10"></script>
+<script src="assets/js/movimento.js?v=10"></script>
 </body>
 </html>
