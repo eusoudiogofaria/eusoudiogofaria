@@ -1,9 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <rect width="64" height="64" rx="14" fill="#050505"/>
-  <rect x="10" y="22" width="13" height="4" rx="1" fill="#D9A35F"/>
-  <rect x="10" y="27" width="13" height="4" rx="1" fill="#C8904C"/>
-  <rect x="10" y="32" width="13" height="4" rx="1" fill="#D9A35F"/>
-  <path d="M46 36c-5-3.6-7.5-6-7.5-8.6 0-2 1.5-3.4 3.4-3.4 1.6 0 2.9 1 4.1 2.4 1.2-1.4 2.5-2.4 4.1-2.4 1.9 0 3.4 1.4 3.4 3.4 0 2.6-2.5 5-7.5 8.6z" fill="#C0573F"/>
-  <rect x="7" y="37.5" width="50" height="4" rx="2" fill="#F2ECE2"/>
-  <circle cx="32" cy="48" r="6" fill="#9A6A42"/>
+  <path transform="translate(11.70 52.00) scale(0.02273 -0.02273)" d="M78 0V1760H562Q752 1760 848.0 1654.5Q944 1549 944 1346V522Q944 272 856.5 136.0Q769 0 550 0ZM432 311H493Q590 311 590 405V1313Q590 1401 566.5 1426.5Q543 1452 471 1452H432Z" fill="#F2ECE2"/>
+  <path transform="translate(32.75 52.00) scale(0.02273 -0.02273)" d="M78 0V1760H782V1417H432V1137H764V798H432V0Z" fill="#C98A50"/>
+  <rect x="12" y="56.0" width="40" height="3" rx="1.5" fill="#9A6A42"/>
 </svg>
