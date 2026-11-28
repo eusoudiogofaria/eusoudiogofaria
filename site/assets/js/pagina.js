@@ -25,7 +25,7 @@
     if (cfg.kindleUrl) { kindle.href = cfg.kindleUrl; kindle.target = '_blank'; kindle.rel = 'noopener'; }
     else kindle.addEventListener('click', (e) => { e.preventDefault(); kindle.textContent = 'E-book no Kindle: em breve na Amazon'; });
   }
-  if (cfg.contato) document.querySelectorAll('[data-contato-link]').forEach((a) => { a.href = 'mailto:' + cfg.contato; });
+  if (cfg.contato) document.querySelectorAll('[data-contato-link]').forEach((a) => { a.href = 'mailto:' + cfg.contato; if (a.hasAttribute('data-contato-texto')) a.textContent = cfg.contato; });
   if (cfg.contato) document.querySelectorAll('[data-contato]').forEach((a) => {
     a.href = 'mailto:' + cfg.contato;
     const [u, d] = cfg.contato.split('@');

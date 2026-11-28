@@ -7,17 +7,50 @@
   <meta name="robots" content="noindex">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/style.css?v=16">
 </head>
 <body class="pagina-texto">
+<header class="texto__barra"><a class="barra__marca texto__marca" href="./">Além do Lucro</a><a class="link-plain" href="./#oferta">Comprar o livro</a></header>
 <main class="texto">
-  <a class="barra__marca texto__marca" href="index.html">Além do Lucro</a>
   <h1 class="texto__titulo">Obrigado.</h1>
   <p class="texto__lead">Seu pagamento foi recebido. Em instantes chega um e-mail confirmando o pedido. Assim que o livro for postado nos Correios, enviamos o código de rastreio. O frete é por nossa conta.</p>
   <p>Pagou com boleto? A confirmação leva até três dias úteis depois do pagamento.</p>
   <p>Não recebeu nada em 30 minutos? Confira a caixa de spam ou escreva para <a class="link-plain" href="mailto:contato@alemdolucro.com.br">contato@alemdolucro.com.br</a>.</p>
   <p class="texto__cita">“Todo resultado começa com uma decisão: cuidar do que realmente importa.” — Diogo Faria</p>
-  <p><a class="botao botao--acento" href="index.html">Voltar à página do livro</a></p>
+  <p><a class="botao botao--acento" href="./">Voltar à página do livro</a></p>
 </main>
+<footer class="rodape" data-ink="#0A0A09">
+  <div class="rodape__grade">
+    <div class="rodape__livro">
+      <a class="rodape__marca" href="./">Além do Lucro</a>
+      <p class="rodape__lema">Sua vida é o seu maior negócio.</p>
+      <p class="rodape__ficha">Um livro de Diogo Faria. Palavras dos Céus, 2026. ISBN 978-65-84176-28-7.</p>
+    </div>
+    <nav class="rodape__col" aria-label="Navegação do rodapé">
+      <p class="rodape__titulo">O site</p>
+      <a class="link-plain" href="./#autor">O autor</a>
+      <a class="link-plain" href="./#livro">O livro</a>
+      <a class="link-plain" href="./#oferta">Comprar</a>
+      <a class="link-plain" href="./#perguntas">Perguntas</a>
+    </nav>
+    <div class="rodape__col">
+      <p class="rodape__titulo">Formatos</p>
+      <p>Livro impresso com frete grátis para todo o Brasil</p>
+      <p>E-book somente no Kindle, pela Amazon</p>
+    </div>
+    <div class="rodape__col">
+      <p class="rodape__titulo">Contato</p>
+      <a class="link-plain" href="mailto:contato@alemdolucro.com.br" data-contato-link data-contato-texto>contato@alemdolucro.com.br</a>
+      <a class="link-plain" href="privacidade">Privacidade</a>
+      <a class="link-plain" href="trocas">Trocas e devoluções</a>
+    </div>
+  </div>
+  <div class="rodape__base">
+    <p>Rio de Janeiro · 2026</p>
+    <a class="link-plain" href="./">Voltar ao livro</a>
+  </div>
+</footer>
+<script src="assets/js/config.js?v=16"></script>
+<script>(function(){var c=window.ADL_CONFIG||{};if(!c.contato)return;document.querySelectorAll('[data-contato-link]').forEach(function(a){a.href='mailto:'+c.contato;if(a.hasAttribute('data-contato-texto'))a.textContent=c.contato;});})();</script>
 </body>
 </html>

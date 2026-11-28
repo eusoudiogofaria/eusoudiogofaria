@@ -437,22 +437,19 @@ h1, h2 { font-family: var(--font-display); font-weight: 400; text-transform: upp
 }
 
 /* ============ RODAPÉ ============ */
-.rodape { background: var(--bronze); color: var(--noite); min-height: 90svh; padding: 2.5rem var(--margem) 2rem; display: flex; flex-direction: column; gap: 3rem; }
-.rodape__topo { display: flex; justify-content: space-between; gap: 2rem; font-size: var(--t-nota); line-height: 1.45; }
-.rodape__topo p { max-width: 58ch; }
-.rodape__marca { font-family: var(--font-display); font-size: 1.6rem; text-transform: uppercase; }
-.rodape__contato { margin-top: auto; font-family: var(--font-display); text-transform: uppercase; font-size: min(var(--t-poster), calc((100vw - 2 * var(--margem)) / 11)); line-height: 0.9; text-decoration: none; display: flex; flex-wrap: wrap; transition: color 180ms ease; }
-.rodape__contato:hover { color: var(--creme); }
-.rodape__meta { display: grid; grid-template-columns: 1fr 2fr 1fr; gap: 2rem; font-size: var(--t-nota); line-height: 1.45; }
-.rodape__meta p { max-width: 58ch; }
-.rodape__meta p:last-child { text-align: right; }
-@media (max-width: 48em) {
-  .rodape__topo { flex-direction: column; }
-  .rodape__contato { font-size: calc((100vw - 2 * var(--margem)) / 11); flex-direction: column; }
-  .hero__video { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 8%, #000 85%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 8%, #000 85%, transparent); } /* taste-skill-ignore: máscara que funde a borda do vídeo no fundo */
-  .rodape__meta { grid-template-columns: 1fr; }
-  .rodape__meta p:last-child { text-align: left; }
-}
+.rodape { background: var(--bronze); color: var(--noite); padding: clamp(3.5rem, 8vw, 6rem) var(--margem) 2rem; display: grid; gap: clamp(3rem, 6vw, 5rem); }
+.rodape__grade { display: grid; grid-template-columns: 2fr 1fr 1.3fr 1.3fr; gap: 2.5rem var(--gutter); }
+.rodape__livro { display: grid; gap: 0.75rem; align-content: start; }
+.rodape__marca { font-family: var(--font-display); text-transform: uppercase; font-size: clamp(2.6rem, 1.4rem + 3.4vw, 4.75rem); line-height: 0.9; text-decoration: none; }
+.rodape__lema { font-size: var(--t-frase); line-height: 1.25; max-width: 18ch; }
+.rodape__ficha { font-size: var(--t-nota); line-height: 1.5; max-width: 36ch; opacity: 0.85; }
+.rodape__col { display: grid; gap: 0.6rem; align-content: start; font-size: var(--t-texto); line-height: 1.4; }
+.rodape__col a { justify-self: start; text-decoration-color: rgba(5,5,5,0.35); }
+.rodape__col a:hover { text-decoration-color: var(--noite); }
+.rodape__titulo { font-family: var(--font-display); text-transform: uppercase; font-size: 1.15rem; letter-spacing: 0.02em; margin-bottom: 0.25rem; }
+.rodape__base { display: flex; justify-content: space-between; gap: 1rem; padding-top: 1.5rem; font-size: var(--t-nota); border-top: 2px solid rgba(5,5,5,0.18); } /* taste-skill-ignore: divisória do rodapé */
+@media (max-width: 60em) { .rodape__grade { grid-template-columns: 1fr 1fr; } .rodape__livro { grid-column: 1 / -1; } }
+@media (max-width: 30em) { .rodape__grade { grid-template-columns: 1fr; } }
 
 /* ============ CHECKOUT ============ */
 .checkout { width: min(100% - 2rem, 46rem); max-height: calc(100svh - 2rem); padding: 0; border: 0; background: var(--creme); color: var(--grafite); box-shadow: 0 30px 80px rgba(0,0,0,0.35); } /* taste-skill-ignore: diálogo flutuante */
@@ -505,11 +502,16 @@ h1, h2 { font-family: var(--font-display); font-weight: 400; text-transform: upp
 
 /* ============ PÁGINAS DE TEXTO (obrigado, privacidade, trocas) ============ */
 .pagina-texto { background: var(--creme); }
-.texto { max-width: 44rem; padding: clamp(2rem, 6vw, 5rem) var(--margem) 6rem; display: grid; gap: 1.25rem; }
-.texto__marca { color: var(--grafite); margin-bottom: 3rem; }
+.texto__barra { display: flex; justify-content: space-between; align-items: center; padding: var(--margem); background: var(--noite); color: var(--creme); }
+.texto__barra .texto__marca { color: var(--creme); margin: 0; }
+.texto { max-width: 46rem; margin-inline: auto; padding: clamp(3rem, 7vw, 6rem) var(--margem) 6rem; display: grid; gap: 1.25rem; }
+.texto__data { font-size: var(--t-nota); color: var(--suave); }
+.texto__lista { margin: 0; padding-left: 1.25rem; display: grid; gap: 0.6rem; font-size: var(--t-texto); line-height: 1.55; }
+.texto p { font-size: var(--t-texto); line-height: 1.6; }
+.texto__marca { text-decoration: none; }
 .texto__titulo { font-size: var(--t-titulo); }
 .texto__lead { font-size: var(--t-frase); line-height: 1.3; }
-.texto__sub { font-family: var(--font-text); text-transform: none; font-weight: 600; font-size: var(--t-texto); line-height: 1.4; margin-top: 1rem; }
+.texto__sub { font-family: var(--font-text); text-transform: none; font-weight: 600; font-size: clamp(1.15rem, 1rem + 0.5vw, 1.4rem); line-height: 1.3; margin-top: 1.5rem; }
 .texto__aviso { font-size: var(--t-nota); background: var(--creme-2); padding: 0.75rem 1rem; }
 .texto__cita { color: var(--suave); }
 .texto .botao { margin-top: 1rem; }

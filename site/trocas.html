@@ -7,18 +7,69 @@
   <meta name="robots" content="index">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/style.css?v=16">
 </head>
 <body class="pagina-texto">
+<header class="texto__barra"><a class="barra__marca texto__marca" href="./">Além do Lucro</a><a class="link-plain" href="./#oferta">Comprar o livro</a></header>
 <main class="texto">
-  <a class="barra__marca texto__marca" href="index.html">Além do Lucro</a>
+  <p class="texto__data">Atualizada em novembro de 2026</p>
   <h1 class="texto__titulo">Trocas e devoluções</h1>
-  <p class="texto__aviso">Rascunho. Revisar com o jurídico antes do lançamento.</p>
-  <p class="texto__lead">Você tem sete dias, a partir do recebimento, para desistir da compra, como garante o artigo 49 do Código de Defesa do Consumidor.</p>
-  <h2 class="texto__sub">Livro impresso</h2>
-  <p>Escreva para <a class="link-plain" href="mailto:contato@alemdolucro.com.br">contato@alemdolucro.com.br</a> com o número do pedido. Enviamos um código de postagem reversa, sem custo, e devolvemos o valor pago, frete incluso, assim que o livro chegar. Se ele chegar com defeito de impressão ou danificado, trocamos por um novo.</p>
-  <h2 class="texto__sub">E-book (Kindle)</h2>
-  <p>Compras feitas na Amazon seguem a política de devolução da própria Amazon.</p>
+  <p class="texto__lead">Você tem 7 dias, a partir do recebimento, para desistir da compra, sem precisar explicar o motivo. É um direito garantido pelo artigo 49 do Código de Defesa do Consumidor.</p>
+
+  <h2 class="texto__sub">1. Desistência em até 7 dias</h2>
+  <p>Escreva para <a class="link-plain" href="mailto:contato@alemdolucro.com.br" data-contato-link data-contato-texto>contato@alemdolucro.com.br</a> com o número do pedido em até 7 dias corridos depois de receber o livro. Enviamos um código de postagem reversa dos Correios, sem custo para você. Assim que o livro chegar, devolvemos o valor integral pago.</p>
+
+  <h2 class="texto__sub">2. Livro com defeito ou danificado</h2>
+  <p>Se o livro chegar com defeito de impressão, páginas faltando ou danificado no transporte, escreva para <a class="link-plain" href="mailto:contato@alemdolucro.com.br" data-contato-link data-contato-texto>contato@alemdolucro.com.br</a> em até 30 dias, com uma foto do problema. Enviamos um exemplar novo sem nenhum custo ou, se preferir, devolvemos o valor pago.</p>
+
+  <h2 class="texto__sub">3. Como recebo o dinheiro de volta</h2>
+  <ul class="texto__lista">
+    <li><strong>Pix ou boleto:</strong> devolução por Pix em até 7 dias úteis depois de recebermos o livro.</li>
+    <li><strong>Cartão de crédito:</strong> estorno solicitado em até 7 dias úteis. O valor aparece na fatura conforme o prazo da operadora do cartão.</li>
+  </ul>
+
+  <h2 class="texto__sub">4. Frete</h2>
+  <p>O frete é grátis para todo o Brasil, tanto no envio quanto na devolução por desistência ou defeito.</p>
+
+  <h2 class="texto__sub">5. E-book (Kindle)</h2>
+  <p>O e-book é vendido somente pela Amazon, no Kindle. Cancelamentos e reembolsos dessa versão são feitos diretamente na Amazon, segundo a política dela.</p>
+
+  <h2 class="texto__sub">6. Atendimento</h2>
+  <p>Qualquer dúvida sobre o seu pedido: <a class="link-plain" href="mailto:contato@alemdolucro.com.br" data-contato-link data-contato-texto>contato@alemdolucro.com.br</a>. Respondemos em até 2 dias úteis.</p>
+
 </main>
+<footer class="rodape" data-ink="#0A0A09">
+  <div class="rodape__grade">
+    <div class="rodape__livro">
+      <a class="rodape__marca" href="./">Além do Lucro</a>
+      <p class="rodape__lema">Sua vida é o seu maior negócio.</p>
+      <p class="rodape__ficha">Um livro de Diogo Faria. Palavras dos Céus, 2026. ISBN 978-65-84176-28-7.</p>
+    </div>
+    <nav class="rodape__col" aria-label="Navegação do rodapé">
+      <p class="rodape__titulo">O site</p>
+      <a class="link-plain" href="./#autor">O autor</a>
+      <a class="link-plain" href="./#livro">O livro</a>
+      <a class="link-plain" href="./#oferta">Comprar</a>
+      <a class="link-plain" href="./#perguntas">Perguntas</a>
+    </nav>
+    <div class="rodape__col">
+      <p class="rodape__titulo">Formatos</p>
+      <p>Livro impresso com frete grátis para todo o Brasil</p>
+      <p>E-book somente no Kindle, pela Amazon</p>
+    </div>
+    <div class="rodape__col">
+      <p class="rodape__titulo">Contato</p>
+      <a class="link-plain" href="mailto:contato@alemdolucro.com.br" data-contato-link data-contato-texto>contato@alemdolucro.com.br</a>
+      <a class="link-plain" href="privacidade">Privacidade</a>
+      <a class="link-plain" href="trocas">Trocas e devoluções</a>
+    </div>
+  </div>
+  <div class="rodape__base">
+    <p>Rio de Janeiro · 2026</p>
+    <a class="link-plain" href="./">Voltar ao livro</a>
+  </div>
+</footer>
+<script src="assets/js/config.js?v=16"></script>
+<script>(function(){var c=window.ADL_CONFIG||{};if(!c.contato)return;document.querySelectorAll('[data-contato-link]').forEach(function(a){a.href='mailto:'+c.contato;if(a.hasAttribute('data-contato-texto'))a.textContent=c.contato;});})();</script>
 </body>
 </html>
