@@ -15,6 +15,12 @@
     const v = cfg.precos && cfg.precos.impresso;
     if (typeof v === 'number') el.textContent = brl(Math.round((v / (1 - (cfg.desconto ?? 0.3))) * 100) / 100);
   });
+  // gatilhos de valor: quanto economiza e quanto custa por página
+  if (cfg.precos && typeof cfg.precos.impresso === 'number') {
+    const v = cfg.precos.impresso; const de = Math.round((v / (1 - (cfg.desconto ?? 0.3))) * 100) / 100;
+    document.querySelectorAll('[data-economia]').forEach((el) => { el.textContent = brl(de - v); });
+    document.querySelectorAll('[data-por-pagina]').forEach((el) => { el.textContent = brl(Math.ceil((v / (cfg.paginas || 108)) * 100) / 100); });
+  }
   const kindle = document.querySelector('[data-kindle]');
   if (kindle) {
     if (cfg.kindleUrl) { kindle.href = cfg.kindleUrl; kindle.target = '_blank'; kindle.rel = 'noopener'; }

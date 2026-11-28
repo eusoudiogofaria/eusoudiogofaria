@@ -295,8 +295,13 @@ const iniciarMovimento = () => {
   gsap.utils.toArray('.sumario__lista tr').forEach((tr) => {
     gsap.from(tr.children, { autoAlpha: 0, x: -30, duration: 0.9, stagger: 0.08, ease: 'expo.out', scrollTrigger: { trigger: tr, start: 'top 88%' } });
   });
-  const preco = document.querySelector('.oferta__preco');
-  if (preco) gsap.from(preco, { clipPath: 'inset(0 100% 0 0)', duration: 1.2, ease: 'expo.inOut', scrollTrigger: { trigger: preco, start: 'top 80%' } });
+  // oferta: o X vermelho corta o preço antigo e o novo preço sobe
+  const antigo = document.querySelector('.oferta__antigo');
+  if (antigo) {
+    gsap.timeline({ scrollTrigger: { trigger: antigo, start: 'top 80%' } })
+      .from('.oferta__valor', { yPercent: 40, autoAlpha: 0, duration: 1, ease: 'expo.out' }, 0.5)
+      .fromTo(antigo, { '--corte': 0 }, { '--corte': 1, duration: 0.6, ease: 'power2.out' }, 0.1);
+  }
 
   // ---------------- vídeo do fechamento dentro da frase ----------------
   const janela = document.querySelector('.fecho__janela');

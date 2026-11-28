@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/style.css?v=10">
+  <link rel="stylesheet" href="assets/css/style.css?v=11">
   <script>
     document.documentElement.classList.add('js');
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -273,24 +273,18 @@
 
 <!-- ============ OFERTA ============ -->
 <section class="oferta" id="oferta" aria-labelledby="oferta-titulo" data-ink="#161412">
+  <p class="oferta__selo" data-reveal>Oferta de lançamento · 30% off</p>
   <h2 class="oferta__frase" id="oferta-titulo" data-titulo>O livro na sua casa<br>com 30% de desconto.</h2>
-  <div class="oferta__cartaz" data-reveal>
-    <div class="oferta__precos">
-      <p class="oferta__selo">30% off</p>
-      <p class="oferta__de">De <s data-preco-de>R$ 85,57</s></p>
-      <p class="oferta__por"><span class="oferta__por-rotulo">por</span> <span class="oferta__valor" data-preco="impresso">R$ 59,90</span></p>
-    </div>
-    <div class="oferta__frete">
-      <p class="oferta__frete-titulo">Frete grátis</p>
-      <p class="oferta__frete-texto">para todo o Brasil, pelos Correios, com código de rastreio.</p>
-    </div>
+  <div class="oferta__precos" data-reveal>
+    <p class="oferta__de"><span class="sr-only">De</span><span class="oferta__antigo" data-preco-de>R$ 85,57</span></p>
+    <p class="oferta__por"><span class="oferta__por-rotulo">por apenas</span><span class="oferta__valor" data-preco="impresso">R$ 59,90</span></p>
+    <p class="oferta__ganho">Você economiza <strong data-economia>R$ 25,67</strong>. Menos de <strong data-por-pagina>R$ 0,56</strong> por página.</p>
   </div>
-  <div class="oferta__base" data-reveal>
-    <p class="oferta__apoio">Edição impressa, 108 páginas, 15,8 × 22,8 cm. Você paga só o livro: a entrega é por nossa conta.</p>
-    <div class="oferta__acoes">
-      <button class="botao botao--acento oferta__botao" type="button" data-comprar="impresso">Comprar com 30% off</button>
-      <a class="oferta__link link-plain" href="#kindle" data-kindle>Prefere o e-book? Só no Kindle, pela Amazon</a>
-    </div>
+  <p class="oferta__frete" data-reveal><svg class="oferta__caminhao" viewBox="0 0 64 40" aria-hidden="true" focusable="false"><path d="M2 6h34v22H2z"/><path d="M36 13h13l9 9v6H36z"/><path class="vidro" d="M40 16h8l5 5h-13z"/><circle cx="13" cy="31" r="5.5"/><circle cx="48" cy="31" r="5.5"/><circle class="aro" cx="13" cy="31" r="2.2"/><circle class="aro" cx="48" cy="31" r="2.2"/></svg><span><strong>Frete grátis</strong> para todo o Brasil</span></p>
+  <div class="oferta__acoes" data-reveal>
+    <button class="botao botao--acento oferta__botao" type="button" data-comprar="impresso">Quero meu livro com 30% off</button>
+    <p class="oferta__garantia">Pagamento seguro por Pix, cartão ou boleto. Se não gostar, você tem 7 dias para desistir, como garante o Código de Defesa do Consumidor.</p>
+    <p class="oferta__miudo">Edição impressa, 108 páginas, entregue pelos Correios com código de rastreio. <a class="link-plain" href="#kindle" data-kindle>Prefere o e-book? Só no Kindle, pela Amazon</a></p>
   </div>
 </section>
 
@@ -374,10 +368,10 @@
 <script src="assets/vendor/ScrollTrigger.min.js"></script>
 <script src="assets/vendor/SplitText.min.js"></script>
 <script src="assets/vendor/lenis.min.js"></script>
-<script src="assets/js/config.js?v=10"></script>
-<script src="assets/js/balanco.js?v=10"></script>
-<script src="assets/js/pagina.js?v=10"></script>
-<script src="assets/js/checkout.js?v=10"></script>
-<script src="assets/js/movimento.js?v=10"></script>
+<script src="assets/js/config.js?v=11"></script>
+<script src="assets/js/balanco.js?v=11"></script>
+<script src="assets/js/pagina.js?v=11"></script>
+<script src="assets/js/checkout.js?v=11"></script>
+<script src="assets/js/movimento.js?v=11"></script>
 </body>
 </html>
