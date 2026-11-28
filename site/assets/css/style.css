@@ -1,11 +1,6 @@
 /* Além do Lucro — página de vendas
-   Direção: "a frase é o layout" (tasteskill, seed 516386362). Cores e fonte da capa. */
+   Direção: "a frase é o layout" (tasteskill, seed 516386362). Cores da capa; títulos em Anton. */
 
-@font-face {
-  font-family: 'Braynerd';
-  src: url('../fonts/Braynerd-Regular.woff2') format('woff2'), url('../fonts/Braynerd-Regular.otf') format('opentype');
-  font-weight: 400; font-style: normal; font-display: swap;
-}
 
 :root {
   --noite: #050505;
@@ -22,7 +17,7 @@
   --accent: var(--bronze);
   --accent-ink: var(--creme);
 
-  --font-display: 'Braynerd', 'Big Shoulders Display', 'Arial Narrow', sans-serif;
+  --font-display: 'Anton', 'Arial Narrow', sans-serif;
   --font-text: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   /* cinco tamanhos */
@@ -170,7 +165,7 @@ h1, h2 { font-family: var(--font-display); font-weight: 400; text-transform: upp
 .comeco { background: var(--noite); color: var(--creme); }
 .comeco__abre { min-height: 100svh; display: grid; grid-template-columns: 46fr 54fr; align-items: center; column-gap: clamp(1.5rem, 3vw, 3rem); padding: 10svh var(--margem); }
 .comeco__citacao { display: grid; gap: 1.75rem; }
-.comeco__grande { font-family: var(--font-display); text-transform: uppercase; font-size: min(7rem, calc(46vw / 10.2)); line-height: 0.95; max-width: none; }
+.comeco__grande { font-family: var(--font-display); text-transform: uppercase; font-size: min(6.4rem, calc(46vw / 11.8)); line-height: 0.95; max-width: none; }
 .comeco__grande span { display: block; white-space: nowrap; }
 .comeco__frase { font-size: clamp(1.5rem, 1rem + 1.4vw, 2.5rem); line-height: 1.2; max-width: 22ch; }
 .comeco__fonte { font-size: var(--t-nota); color: rgba(242,236,226,0.7); }
@@ -178,7 +173,7 @@ h1, h2 { font-family: var(--font-display); font-weight: 400; text-transform: upp
 .comeco__moedas { width: 100%; height: min(72svh, 40vw); object-fit: cover; object-position: 55% 60%; background: var(--noite); }
 @media (max-width: 48em) {
   .comeco__abre { grid-template-columns: 1fr; row-gap: 2.5rem; padding: 14svh var(--margem) 8svh; }
-  .comeco__grande { font-size: calc((100vw - 2 * var(--margem)) / 10.4); }
+  .comeco__grande { font-size: calc((100vw - 2 * var(--margem)) / 12); }
   .comeco__moedas { height: 56vw; }
 }
 
@@ -389,14 +384,14 @@ h1, h2 { font-family: var(--font-display); font-weight: 400; text-transform: upp
 .rodape__topo { display: flex; justify-content: space-between; gap: 2rem; font-size: var(--t-nota); line-height: 1.45; }
 .rodape__topo p { max-width: 58ch; }
 .rodape__marca { font-family: var(--font-display); font-size: 1.6rem; text-transform: uppercase; }
-.rodape__contato { margin-top: auto; font-family: var(--font-display); text-transform: uppercase; font-size: var(--t-poster); line-height: 0.9; text-decoration: none; display: flex; flex-wrap: wrap; transition: color 180ms ease; }
+.rodape__contato { margin-top: auto; font-family: var(--font-display); text-transform: uppercase; font-size: min(var(--t-poster), calc((100vw - 2 * var(--margem)) / 11)); line-height: 0.9; text-decoration: none; display: flex; flex-wrap: wrap; transition: color 180ms ease; }
 .rodape__contato:hover { color: var(--creme); }
 .rodape__meta { display: grid; grid-template-columns: 1fr 2fr 1fr; gap: 2rem; font-size: var(--t-nota); line-height: 1.45; }
 .rodape__meta p { max-width: 58ch; }
 .rodape__meta p:last-child { text-align: right; }
 @media (max-width: 48em) {
   .rodape__topo { flex-direction: column; }
-  .rodape__contato { font-size: 11vw; flex-direction: column; }
+  .rodape__contato { font-size: calc((100vw - 2 * var(--margem)) / 11); flex-direction: column; }
   .hero__video { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 8%, #000 85%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 8%, #000 85%, transparent); } /* taste-skill-ignore: máscara que funde a borda do vídeo no fundo */
   .rodape__meta { grid-template-columns: 1fr; }
   .rodape__meta p:last-child { text-align: left; }
