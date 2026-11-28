@@ -498,4 +498,4 @@ html.lenis, html.lenis body { height: auto; }
 @supports not (aspect-ratio: 1) {
   .balanca::before { content: ''; display: block; padding-top: 56.55%; }
 }
-@media (max-width: 48em) { .b-cinema { object-fit: contain; object-position: 50% 42%; } }
+@media (max-width: 48em) { .b-cinema { object-fit: cover; object-position: 50% 50%; } }

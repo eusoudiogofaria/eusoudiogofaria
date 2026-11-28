@@ -122,7 +122,7 @@
       cinema.muted = true; cinema.defaultMuted = true; cinema.playsInline = true; cinema.autoplay = true; cinema.preload = 'auto';
       ['muted', 'playsinline', 'webkit-playsinline', 'autoplay'].forEach((a) => cinema.setAttribute(a, ''));
       cinema.setAttribute('aria-hidden', 'true');
-      cinema.src = 'assets/video/abertura-moedas.mp4';
+      cinema.src = matchMedia('(max-width: 48em)').matches ? 'assets/video/abertura-moedas-vertical.mp4' : 'assets/video/abertura-moedas.mp4';
       raiz.prepend(cinema);
       cinema.addEventListener('playing', () => cinema && cinema.classList.add('is-on'), { once: true });
       const tentativa = cinema.play();
