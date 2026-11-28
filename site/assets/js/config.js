@@ -10,6 +10,6 @@ window.ADL_CONFIG = {
   kindleUrl: '',
   // Endereço da API (Cloudflare Worker em /api). Em produção fica no mesmo domínio.
   api: '/api',
-  // Contato que aparece no rodapé. ⚠️ EXEMPLO.
-  contato: 'contato@alemdolucro.com.br',
+  // E-mail de contato exibido no site.
+  contato: 'contato@eusoudiogofaria.com.br',
 };

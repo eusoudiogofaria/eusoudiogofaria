@@ -34,7 +34,7 @@ Abra `http://localhost:8000`. A abertura em tela preta aparece só na primeira v
 npx wrangler pages deploy site --project-name alem-do-lucro
 ```
 
-Depois aponte o domínio (ex.: `alemdolucro.com.br`) no painel do Cloudflare.
+Depois aponte o domínio (ex.: `eusoudiogofaria.com.br`) no painel do Cloudflare.
 
 **2. A API** (Cloudflare Worker, no mesmo domínio em `/api/*`):
 
