@@ -22,6 +22,7 @@
   ];
   const ESCALA = ['Nunca', 'Às vezes', 'Quase sempre', 'Sempre'];
 
+  const mostrarBalanca = (sim) => { balanca.hidden = !sim; raiz.classList.toggle('sem-balanca', !sim); };
   const estado = { respostas: {}, frase: '' };
   let cinema = null;
   const apagarCinema = () => {
@@ -102,7 +103,7 @@
   // ---- cenas ----
   const cenas = {
     silencio() {
-      balanca.hidden = true;
+      mostrarBalanca(false);
       palco.replaceChildren();
       let mostrou = false;
       const perguntar = () => {
@@ -116,11 +117,18 @@
       };
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) { setTimeout(perguntar, 1200); return; }
       // vinheta: as moedas caem no escuro até revelar a balança; perto do fim a pergunta aparece
-      cinema = h('video', { class: 'b-cinema', muted: true, playsinline: true, preload: 'auto', 'aria-hidden': 'true' },
-        h('source', { src: 'assets/video/abertura-moedas.mp4', type: 'video/mp4' }));
-      cinema.muted = true;
+      cinema = document.createElement('video');
+      cinema.className = 'b-cinema';
+      cinema.muted = true; cinema.defaultMuted = true; cinema.playsInline = true; cinema.autoplay = true; cinema.preload = 'auto';
+      ['muted', 'playsinline', 'webkit-playsinline', 'autoplay'].forEach((a) => cinema.setAttribute(a, ''));
+      cinema.setAttribute('aria-hidden', 'true');
+      cinema.src = 'assets/video/abertura-moedas.mp4';
       raiz.prepend(cinema);
-      cinema.addEventListener('canplay', () => { cinema.classList.add('is-on'); cinema.play().catch(perguntar); }, { once: true });
+      cinema.addEventListener('playing', () => cinema && cinema.classList.add('is-on'), { once: true });
+      const tentativa = cinema.play();
+      if (tentativa && tentativa.catch) tentativa.catch(perguntar);
+      // se o aparelho não tocar o vídeo em 2,5 s (economia de bateria, por exemplo), segue com a pergunta
+      setTimeout(() => { if (cinema && cinema.paused) perguntar(); }, 2500);
       cinema.addEventListener('timeupdate', () => { if (cinema && cinema.currentTime > 5.4) perguntar(); });
       cinema.addEventListener('ended', perguntar);
       cinema.addEventListener('error', perguntar);
@@ -162,7 +170,7 @@
       mostrar([h('p', { class: 'b-frase b-frase--media' }, texto), seguir('Continuar', cenas.contador)]);
     },
     contador() {
-      balanca.hidden = false;
+      mostrarBalanca(true);
       inclinar();
       mostrar([h('p', { class: 'b-frase b-frase--media' }, 'Agora, o balanço que nenhum contador faz.'), seguir('Fazer o balanço', () => {
         balanca.classList.add('tem-moedas');
@@ -236,7 +244,7 @@
       mostrar(els, els[els.length - 1]);
     },
     decisao() {
-      balanca.hidden = true;
+      mostrarBalanca(false);
       // a balança da capa, gerada em vídeo: as moedas pesam, o coração acende, a tábua volta ao meio
       const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
       const video = h('video', { class: 'b-video', muted: true, playsinline: true, loop: true, preload: 'auto', poster: 'assets/video/balanca-poster.jpg', 'aria-hidden': 'true' },

@@ -476,7 +476,7 @@ html.lenis, html.lenis body { height: auto; }
 .balanco__palco { grid-column: 1; grid-row: 2; width: 100%; margin: 0; }
 .balanca { grid-column: 2; grid-row: 2; align-self: center; justify-self: center; width: min(100%, 44rem); margin: 0; }
 .balanca.is-pequena { width: min(100%, 36rem); }
-.balanco:has(.balanca[hidden]) .balanco__palco { grid-column: 1 / -1; width: min(100%, 60rem); margin-inline: auto; }
+.balanco.sem-balanca .balanco__palco { grid-column: 1 / -1; width: min(100%, 60rem); margin-inline: auto; }
 .b-frase--media { font-size: clamp(1.9rem, 0.8rem + 2.9vw, 3.75rem); max-width: 16ch; }
 .balanco .b-escala { max-width: 36rem; }
 @media (max-height: 760px) and (min-width: 48.01em) {
@@ -488,8 +488,13 @@ html.lenis, html.lenis body { height: auto; }
   .balanca { grid-column: 1; grid-row: 2; width: min(86vw, 26rem); align-self: start; }
   .balanca.is-pequena { width: min(70vw, 20rem); }
   .balanco__palco { grid-column: 1; grid-row: 3; align-self: start; gap: 1.25rem; }
-  .balanco:has(.balanca[hidden]) .balanco__palco { grid-row: 2 / 4; align-self: center; }
+  .balanco.sem-balanca .balanco__palco { grid-row: 2 / 4; align-self: center; }
   .b-frase--media { font-size: clamp(1.6rem, 7.4vw, 2.4rem); max-width: none; }
   .balanco .b-escala { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .balanco-ativo .balanco { overflow-y: auto; overscroll-behavior: contain; }
+
+/* navegadores sem aspect-ratio: a balança mantém a altura pela proporção */
+@supports not (aspect-ratio: 1) {
+  .balanca::before { content: ''; display: block; padding-top: 56.55%; }
+}
