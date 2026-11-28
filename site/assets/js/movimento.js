@@ -119,6 +119,7 @@ const iniciarMovimento = () => {
     mm.add({ largo: '(min-width: 48.01em)', estreito: '(max-width: 48em)' }, (ctx) => {
       const { largo } = ctx.conditions;
       const tl = gsap.timeline({ scrollTrigger: { trigger: giro, start: 'top top', end: 'bottom bottom', scrub: true,
+        snap: { snapTo: [0, 0.3, 0.58, 0.86, 1], duration: { min: 0.35, max: 0.9 }, delay: 0.08, ease: 'power2.inOut', inertia: false, directional: true },
         onUpdate: (st) => {
           const r = clamp((st.progress - 0.16) / 0.84);
           g.scroll = -28 + r * 360;
@@ -160,6 +161,8 @@ const iniciarMovimento = () => {
       defaults: { ease: 'power3.inOut' },
       scrollTrigger: {
         trigger: blocoCenas, start: 'top top', end: 'bottom bottom', scrub: true,
+        // ímã: ao parar de rolar, a página desliza até a cena inteira mais próxima
+        snap: { snapTo: 'labelsDirectional', duration: { min: 0.35, max: 0.9 }, delay: 0.08, ease: 'power2.inOut', inertia: false },
         onUpdate: () => {
           // posição na linha do tempo: a cena atual e a próxima tocam juntas durante a passagem
           const p = tl.time() - 0.3;
@@ -175,7 +178,9 @@ const iniciarMovimento = () => {
     gsap.set(textos[0], { autoAlpha: 0, y: 24 });
     tl.set(quandos[0], { autoAlpha: 1 }, 0)
       .to(titulos[0].chars, { yPercent: 0, duration: 0.14, ease: 'expo.out' }, 0)
-      .to(textos[0], { autoAlpha: 1, y: 0, stagger: 0.04, duration: 0.15, ease: 'power2.out' }, 0.06);
+      .to(textos[0], { autoAlpha: 1, y: 0, stagger: 0.04, duration: 0.15, ease: 'power2.out' }, 0.06)
+      .addLabel('inicio', 0)
+      .addLabel('cena0', 0.24);
     const D = 0.3; // as trocas começam depois da entrada
     for (let i = 1; i < cenas.length; i++) {
       const t = D + i - 1;
@@ -187,9 +192,10 @@ const iniciarMovimento = () => {
         .to(videos[i - 1], { scale: 0.9, autoAlpha: 0.35, duration: 0.5 }, t + 0.3)
         .from(videos[i], { scale: 1.18, duration: 0.6, ease: 'power2.out' }, t + 0.3)
         .to(titulos[i].chars, { yPercent: 0, stagger: 0.012, duration: 0.28, ease: 'expo.out' }, t + 0.5)
-        .to(textos[i], { autoAlpha: 1, y: 0, stagger: 0.05, duration: 0.25, ease: 'power2.out' }, t + 0.58);
+        .to(textos[i], { autoAlpha: 1, y: 0, stagger: 0.05, duration: 0.25, ease: 'power2.out' }, t + 0.58)
+        .addLabel('cena' + i, t + 0.9);
     }
-    tl.to({}, { duration: 0.3 }); // segura a última cena antes de soltar
+    tl.to({}, { duration: 0.3 }).addLabel('fim'); // segura a última cena antes de soltar
   }
 
   // ---------------- Diogo na frente do nome ----------------
