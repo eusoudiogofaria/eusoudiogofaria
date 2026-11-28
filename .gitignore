@@ -8,3 +8,5 @@ node_modules/
 # segredos da API
 api/.dev.vars
 api/.wrangler/
+.vercel
+.env*
