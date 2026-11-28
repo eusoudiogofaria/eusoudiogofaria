@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/style.css?v=11">
+  <link rel="stylesheet" href="assets/css/style.css?v=12">
   <script>
     document.documentElement.classList.add('js');
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -253,7 +253,7 @@
 </section>
 
 <!-- ============ O QUE TEM DENTRO ============ -->
-<section class="sumario" id="livro" aria-labelledby="sumario-titulo" data-ink="#F2ECE2">
+<section class="sumario" id="livro" aria-labelledby="sumario-titulo" data-ink="#161412">
   <h2 class="sumario__titulo" id="sumario-titulo" data-titulo>Seis contas<br>para fechar.</h2>
   <p class="sumario__apoio" data-reveal>Cada capítulo termina com exercícios práticos: o mapa do seu tempo, dez minutos de presença total, um compromisso assinado consigo mesmo, a lista de quem te abastece e de quem te drena.</p>
   <table class="sumario__lista">
@@ -272,20 +272,25 @@
 </section>
 
 <!-- ============ OFERTA ============ -->
-<section class="oferta" id="oferta" aria-labelledby="oferta-titulo" data-ink="#161412">
+<section class="oferta" id="oferta" aria-labelledby="oferta-titulo" data-ink="#F2ECE2">
   <p class="oferta__selo" data-reveal>Oferta de lançamento · 30% off</p>
   <h2 class="oferta__frase" id="oferta-titulo" data-titulo>O livro na sua casa<br>com 30% de desconto.</h2>
+  <img class="oferta__livro" src="assets/video/livro-poster.jpg" width="900" height="1200" alt="O livro Além do Lucro, edição impressa." loading="lazy">
   <div class="oferta__precos" data-reveal>
-    <p class="oferta__de"><span class="sr-only">De</span><span class="oferta__antigo" data-preco-de>R$ 85,57</span></p>
-    <p class="oferta__por"><span class="oferta__por-rotulo">por apenas</span><span class="oferta__valor" data-preco="impresso">R$ 59,90</span></p>
-    <p class="oferta__ganho">Você economiza <strong data-economia>R$ 25,67</strong>. Menos de <strong data-por-pagina>R$ 0,56</strong> por página.</p>
+    <p class="oferta__de"><span class="oferta__de-rotulo">De</span><span class="oferta__antigo" data-preco-de>R$ 85,57</span></p>
+    <p class="oferta__por"><span class="oferta__por-rotulo">por apenas</span> <span class="oferta__valor" data-preco="impresso">R$ 59,90</span></p>
+    <p class="oferta__ganho">Custa menos que um jantar fora. O que ele ensina fica para a vida inteira.</p>
   </div>
-  <p class="oferta__frete" data-reveal><svg class="oferta__caminhao" viewBox="0 0 64 40" aria-hidden="true" focusable="false"><path d="M2 6h34v22H2z"/><path d="M36 13h13l9 9v6H36z"/><path class="vidro" d="M40 16h8l5 5h-13z"/><circle cx="13" cy="31" r="5.5"/><circle cx="48" cy="31" r="5.5"/><circle class="aro" cx="13" cy="31" r="2.2"/><circle class="aro" cx="48" cy="31" r="2.2"/></svg><span><strong>Frete grátis</strong> para todo o Brasil</span></p>
   <div class="oferta__acoes" data-reveal>
-    <button class="botao botao--acento oferta__botao" type="button" data-comprar="impresso">Quero meu livro com 30% off</button>
-    <p class="oferta__garantia">Pagamento seguro por Pix, cartão ou boleto. Se não gostar, você tem 7 dias para desistir, como garante o Código de Defesa do Consumidor.</p>
-    <p class="oferta__miudo">Edição impressa, 108 páginas, entregue pelos Correios com código de rastreio. <a class="link-plain" href="#kindle" data-kindle>Prefere o e-book? Só no Kindle, pela Amazon</a></p>
+    <button class="botao botao--acento oferta__botao" type="button" data-comprar="impresso">Quero o livro impresso com 30% off</button>
+    <a class="botao oferta__botao oferta__botao--kindle" href="#kindle" data-kindle>Prefiro o e-book no Kindle (Amazon)</a>
   </div>
+  <ul class="oferta__garantias" data-reveal>
+    <li><svg class="icone" viewBox="0 0 64 40" aria-hidden="true" focusable="false"><path d="M2 6h34v22H2z"/><path d="M36 13h13l9 9v6H36z"/><circle cx="13" cy="31" r="5.5"/><circle cx="48" cy="31" r="5.5"/></svg><span><strong>Frete grátis</strong> para todo o Brasil</span></li>
+    <li><svg class="icone" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><path d="M20 3l14 5v10c0 9-6 16-14 19C12 34 6 27 6 18V8z"/><path class="claro" d="M14 20l4 4 8-9" fill="none" stroke-width="3.5"/></svg><span><strong>Pagamento seguro</strong> por Pix, cartão ou boleto</span></li>
+    <li><svg class="icone" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><path d="M20 5a15 15 0 1 1-14 10h5a10 10 0 1 0 9-5v5L11 8l9-7z"/></svg><span><strong>7 dias</strong> para desistir, garantido por lei</span></li>
+  </ul>
+  <p class="oferta__miudo">Edição impressa, 108 páginas, entregue pelos Correios com código de rastreio. O e-book é vendido somente na Amazon, para ler no aplicativo ou no aparelho Kindle.</p>
 </section>
 
 <!-- ============ PERGUNTAS ============ -->
@@ -368,10 +373,10 @@
 <script src="assets/vendor/ScrollTrigger.min.js"></script>
 <script src="assets/vendor/SplitText.min.js"></script>
 <script src="assets/vendor/lenis.min.js"></script>
-<script src="assets/js/config.js?v=11"></script>
-<script src="assets/js/balanco.js?v=11"></script>
-<script src="assets/js/pagina.js?v=11"></script>
-<script src="assets/js/checkout.js?v=11"></script>
-<script src="assets/js/movimento.js?v=11"></script>
+<script src="assets/js/config.js?v=12"></script>
+<script src="assets/js/balanco.js?v=12"></script>
+<script src="assets/js/pagina.js?v=12"></script>
+<script src="assets/js/checkout.js?v=12"></script>
+<script src="assets/js/movimento.js?v=12"></script>
 </body>
 </html>
