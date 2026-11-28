@@ -301,6 +301,7 @@ const iniciarMovimento = () => {
     gsap.timeline({ scrollTrigger: { trigger: antigo, start: 'top 80%' } })
       .from('.oferta__valor', { yPercent: 40, autoAlpha: 0, duration: 1, ease: 'expo.out' }, 0.5)
       .fromTo(antigo, { '--corte': 0 }, { '--corte': 1, duration: 0.6, ease: 'power2.out' }, 0.1);
+    gsap.from('.selo-frete', { scale: 0, rotation: -200, duration: 1.2, ease: 'back.out(1.6)', scrollTrigger: { trigger: '.oferta__titulo', start: 'top 80%' } });
   }
 
   // ---------------- vídeo do fechamento dentro da frase ----------------

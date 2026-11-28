@@ -4,8 +4,8 @@ window.ADL_CONFIG = {
   precos: {
     impresso: 59.9, // R$ — preço com desconto (o que o comprador paga)
   },
-  // desconto mostrado na oferta: o preço riscado é calculado como impresso / (1 - desconto)
-  desconto: 0.3,
+  // preço anterior mostrado riscado na oferta (R$)
+  precoDe: 90,
   // Link da página do livro na Amazon (Kindle). Preencher com o link do KDP quando publicado.
   kindleUrl: '',
   // Endereço da API (Cloudflare Worker em /api). Em produção fica no mesmo domínio.

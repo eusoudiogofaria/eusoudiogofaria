@@ -10,10 +10,9 @@
     const v = cfg.precos && cfg.precos[el.dataset.preco];
     if (typeof v === 'number') el.textContent = brl(v);
   });
-  // preço "de": o valor que, com 30% de desconto, dá o preço atual
+  // preço "de" (riscado), definido em config.js
   document.querySelectorAll('[data-preco-de]').forEach((el) => {
-    const v = cfg.precos && cfg.precos.impresso;
-    if (typeof v === 'number') el.textContent = brl(Math.round((v / (1 - (cfg.desconto ?? 0.3))) * 100) / 100);
+    if (typeof cfg.precoDe === 'number') el.textContent = brl(cfg.precoDe);
   });
   // gatilhos de valor: quanto economiza e quanto custa por página
   if (cfg.precos && typeof cfg.precos.impresso === 'number') {

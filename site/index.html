@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/style.css?v=12">
+  <link rel="stylesheet" href="assets/css/style.css?v=13">
   <script>
     document.documentElement.classList.add('js');
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -274,10 +274,19 @@
 <!-- ============ OFERTA ============ -->
 <section class="oferta" id="oferta" aria-labelledby="oferta-titulo" data-ink="#F2ECE2">
   <p class="oferta__selo" data-reveal>Oferta de lançamento · 30% off</p>
-  <h2 class="oferta__frase" id="oferta-titulo" data-titulo>O livro na sua casa<br>com 30% de desconto.</h2>
+  <div class="oferta__titulo">
+    <h2 class="oferta__frase" id="oferta-titulo" data-titulo>O livro na sua casa<br>com 30% de desconto.</h2>
+    <div class="selo-frete" aria-hidden="true">
+      <div class="selo-frete__disco">
+        <svg class="selo-frete__caminhao" viewBox="0 0 64 40"><path d="M2 6h34v22H2z"/><path d="M36 13h13l9 9v6H36z"/><circle cx="13" cy="31" r="5.5"/><circle cx="48" cy="31" r="5.5"/></svg>
+        <span class="selo-frete__grande">Frete grátis</span>
+        <span class="selo-frete__pequeno">para todo o Brasil</span>
+      </div>
+    </div>
+  </div>
   <img class="oferta__livro" src="assets/video/livro-poster.jpg" width="900" height="1200" alt="O livro Além do Lucro, edição impressa." loading="lazy">
   <div class="oferta__precos" data-reveal>
-    <p class="oferta__de"><span class="oferta__de-rotulo">De</span><span class="oferta__antigo" data-preco-de>R$ 85,57</span></p>
+    <p class="oferta__de"><span class="oferta__de-rotulo">De</span><span class="oferta__antigo" data-preco-de>R$ 90,00</span></p>
     <p class="oferta__por"><span class="oferta__por-rotulo">por apenas</span> <span class="oferta__valor" data-preco="impresso">R$ 59,90</span></p>
     <p class="oferta__ganho">Custa menos que um jantar fora. O que ele ensina fica para a vida inteira.</p>
   </div>
@@ -373,10 +382,10 @@
 <script src="assets/vendor/ScrollTrigger.min.js"></script>
 <script src="assets/vendor/SplitText.min.js"></script>
 <script src="assets/vendor/lenis.min.js"></script>
-<script src="assets/js/config.js?v=12"></script>
-<script src="assets/js/balanco.js?v=12"></script>
-<script src="assets/js/pagina.js?v=12"></script>
-<script src="assets/js/checkout.js?v=12"></script>
-<script src="assets/js/movimento.js?v=12"></script>
+<script src="assets/js/config.js?v=13"></script>
+<script src="assets/js/balanco.js?v=13"></script>
+<script src="assets/js/pagina.js?v=13"></script>
+<script src="assets/js/checkout.js?v=13"></script>
+<script src="assets/js/movimento.js?v=13"></script>
 </body>
 </html>
