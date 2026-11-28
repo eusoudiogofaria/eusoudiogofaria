@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/style.css?v=14">
+  <link rel="stylesheet" href="assets/css/style.css?v=15">
   <script>
     document.documentElement.classList.add('js');
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -304,24 +304,56 @@
 
 <!-- ============ PERGUNTAS ============ -->
 <section class="faq" id="perguntas" aria-labelledby="faq-titulo" data-ink="#161412">
+  <div class="faq__lado">
+    <h2 id="faq-titulo" class="faq__titulo" data-titulo>Antes de<br>comprar.</h2>
+    <p class="faq__intro">As dúvidas mais comuns sobre o livro, a entrega e a compra.</p>
+    <p class="faq__contato">Ficou alguma pergunta? <a class="link-plain" href="mailto:contato@alemdolucro.com.br" data-contato-link>Escreva para a gente</a>.</p>
+  </div>
   <div class="faq__lista">
-    <div class="faq__linha faq__linha--titulo"><h2 id="faq-titulo" class="faq__titulo">Antes de comprar</h2></div>
-    <div class="faq__linha" data-reveal><h3 class="faq__q">É só para empresários?</h3><p class="faq__r">Não. A linguagem é de negócios, mas o assunto é a vida: tempo, família, saúde, emoções, estudo e fé. Serve para quem trabalha muito e sente que alguma coisa ficou para trás.</p></div>
-    <div class="faq__linha" data-reveal><h3 class="faq__q">O livro é religioso?</h3><p class="faq__r">Diogo é cristão e isso aparece ao longo do livro, que tem um capítulo inteiro sobre espiritualidade. Nas palavras dele: “não estou aqui para te convencer de nada. A decisão é sua.”</p></div>
-    <div class="faq__linha" data-reveal><h3 class="faq__q">Quanto tempo leva para ler?</h3><p class="faq__r">São 108 páginas, dá para ler num fim de semana. Os exercícios no fim de cada capítulo são para a semana seguinte.</p></div>
-    <div class="faq__linha" data-reveal><h3 class="faq__q">Tem versão digital?</h3><p class="faq__r">Sim, só no Kindle. O e-book é vendido pela Amazon e lido no aplicativo Kindle (celular, tablet ou computador) ou no aparelho Kindle. Não vendemos o livro em PDF.</p></div>
-    <div class="faq__linha" data-reveal><h3 class="faq__q">Quanto custa o frete?</h3><p class="faq__r">Nada. O frete do livro impresso é grátis para todo o Brasil, pelos Correios, e você recebe o código de rastreio por e-mail assim que ele for postado.</p></div>
-    <div class="faq__linha" data-reveal><h3 class="faq__q">Posso comprar para a minha equipe?</h3><p class="faq__r">Pode, e o livro foi escrito pensando nisso: “Nenhum CNPJ prospera se os CPFs não estiverem alinhados.” Para dez exemplares ou mais, fale com a gente pelo e-mail no fim da página.</p></div>
-    <div class="faq__linha" data-reveal><h3 class="faq__q">E se eu me arrepender?</h3><p class="faq__r">Você tem sete dias, a partir do recebimento, para desistir da compra, como garante o Código de Defesa do Consumidor.</p></div>
+    <details class="faq__item" data-reveal open>
+      <summary class="faq__q">É só para empresários?<span class="faq__sinal" aria-hidden="true"></span></summary>
+      <div class="faq__r"><p>Não. A linguagem é de negócios, mas o assunto é a vida: tempo, família, saúde, emoções, estudo e fé. Serve para quem trabalha muito e sente que alguma coisa ficou para trás.</p></div>
+    </details>
+    <details class="faq__item" data-reveal>
+      <summary class="faq__q">O livro é religioso?<span class="faq__sinal" aria-hidden="true"></span></summary>
+      <div class="faq__r"><p>Diogo é cristão e isso aparece ao longo do livro, que tem um capítulo inteiro sobre espiritualidade. Nas palavras dele: “não estou aqui para te convencer de nada. A decisão é sua.”</p></div>
+    </details>
+    <details class="faq__item" data-reveal>
+      <summary class="faq__q">Quanto tempo leva para ler?<span class="faq__sinal" aria-hidden="true"></span></summary>
+      <div class="faq__r"><p>São 108 páginas, dá para ler num fim de semana. Os exercícios no fim de cada capítulo são para a semana seguinte.</p></div>
+    </details>
+    <details class="faq__item" data-reveal>
+      <summary class="faq__q">Tem versão digital?<span class="faq__sinal" aria-hidden="true"></span></summary>
+      <div class="faq__r"><p>Sim, só no Kindle. O e-book é vendido pela Amazon e lido no aplicativo Kindle (celular, tablet ou computador) ou no aparelho Kindle. Não vendemos o livro em PDF.</p></div>
+    </details>
+    <details class="faq__item" data-reveal>
+      <summary class="faq__q">Quando o e-book no Kindle fica disponível?<span class="faq__sinal" aria-hidden="true"></span></summary>
+      <div class="faq__r"><p>Em breve, na Amazon. Assim que estiver publicado, o botão “Prefiro o e-book no Kindle” leva direto para a página do livro lá.</p></div>
+    </details>
+    <details class="faq__item" data-reveal>
+      <summary class="faq__q">Quanto custa o frete?<span class="faq__sinal" aria-hidden="true"></span></summary>
+      <div class="faq__r"><p>Nada. O frete do livro impresso é grátis para todo o Brasil, pelos Correios, e você recebe o código de rastreio por e-mail assim que ele for postado.</p></div>
+    </details>
+    <details class="faq__item" data-reveal>
+      <summary class="faq__q">Posso comprar para a minha equipe?<span class="faq__sinal" aria-hidden="true"></span></summary>
+      <div class="faq__r"><p>Pode, e o livro foi escrito pensando nisso: “Nenhum CNPJ prospera se os CPFs não estiverem alinhados.” Para dez exemplares ou mais, fale com a gente pelo e-mail no fim da página.</p></div>
+    </details>
+    <details class="faq__item" data-reveal>
+      <summary class="faq__q">E se eu me arrepender?<span class="faq__sinal" aria-hidden="true"></span></summary>
+      <div class="faq__r"><p>Você tem sete dias, a partir do recebimento, para desistir da compra, como garante o Código de Defesa do Consumidor.</p></div>
+    </details>
   </div>
 </section>
 
 <!-- ============ FECHAMENTO ============ -->
 <section class="fecho" aria-labelledby="fecho-titulo" data-ink="#F2ECE2">
-  <h2 class="fecho__titulo" id="fecho-titulo" data-titulo>Cuide do que <video class="fecho__janela" data-loop muted loop playsinline preload="none" poster="assets/video/balanca-poster.jpg" width="1280" height="720" aria-label="realmente: a balança da capa, com moedas de um lado e a família do outro, voltando ao equilíbrio"><source src="assets/video/balanca.mp4" type="video/mp4"></video><br>importa.</h2>
+  <h2 class="fecho__titulo" id="fecho-titulo"><span class="fecho__l1">Cuide do que</span> <span class="fecho__l2">realmente importa.</span></h2>
+  <div class="fecho__palco">
+    <video class="fecho__video" data-loop muted loop playsinline preload="none" poster="assets/video/balanca-poster.jpg" width="1280" height="720" aria-label="A balança da capa: moedas de um lado, a família e o coração do outro, voltando ao equilíbrio."><source src="assets/video/balanca.mp4" type="video/mp4"></video>
+  </div>
   <div class="fecho__base" data-reveal>
     <p class="fecho__apoio">“Todo resultado começa com uma decisão: cuidar do que realmente importa.” A sua pode começar com um livro de 108 páginas.</p>
-    <a class="botao botao--acento" href="#oferta">Quero o livro</a>
+    <a class="botao botao--acento fecho__botao" href="#oferta">Quero o livro com 33% off</a>
   </div>
 </section>
 </main>
@@ -382,10 +414,10 @@
 <script src="assets/vendor/ScrollTrigger.min.js"></script>
 <script src="assets/vendor/SplitText.min.js"></script>
 <script src="assets/vendor/lenis.min.js"></script>
-<script src="assets/js/config.js?v=14"></script>
-<script src="assets/js/balanco.js?v=14"></script>
-<script src="assets/js/pagina.js?v=14"></script>
-<script src="assets/js/checkout.js?v=14"></script>
-<script src="assets/js/movimento.js?v=14"></script>
+<script src="assets/js/config.js?v=15"></script>
+<script src="assets/js/balanco.js?v=15"></script>
+<script src="assets/js/pagina.js?v=15"></script>
+<script src="assets/js/checkout.js?v=15"></script>
+<script src="assets/js/movimento.js?v=15"></script>
 </body>
 </html>

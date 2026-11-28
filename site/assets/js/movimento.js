@@ -305,8 +305,12 @@ const iniciarMovimento = () => {
   }
 
   // ---------------- vídeo do fechamento dentro da frase ----------------
-  const janela = document.querySelector('.fecho__janela');
-  if (janela) gsap.from(janela, { width: 0, duration: 1.4, ease: 'expo.inOut', scrollTrigger: { trigger: janela, start: 'top 80%' } });
+  const fechoVideo = document.querySelector('.fecho__video');
+  if (fechoVideo) {
+    gsap.from('.fecho__l1', { xPercent: -12, autoAlpha: 0, duration: 1.2, ease: 'expo.out', scrollTrigger: { trigger: '.fecho', start: 'top 70%' } });
+    gsap.from('.fecho__l2', { xPercent: 12, autoAlpha: 0, duration: 1.2, ease: 'expo.out', delay: 0.1, scrollTrigger: { trigger: '.fecho', start: 'top 70%' } });
+    gsap.fromTo(fechoVideo, { scale: 0.8 }, { scale: 1.08, ease: 'none', scrollTrigger: { trigger: '.fecho', start: 'top bottom', end: 'bottom top', scrub: true } });
+  }
 
   addEventListener('load', () => ScrollTrigger.refresh());
 };
