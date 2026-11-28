@@ -13,9 +13,7 @@ SITE_URL = "https://alemdolucro.com.br"   # ⚠️ trocar pelo domínio real
 ASAAS_AMBIENTE = "sandbox"                 # "producao" no lançamento
 MELHORENVIO_AMBIENTE = "sandbox"           # "producao" no lançamento
 PRECO_IMPRESSO = "59.90"                   # ⚠️ preço de exemplo
-PRECO_EBOOK = "29.90"                      # ⚠️ preço de exemplo
 SERVICOS_FRETE = "1,2"                     # 1 = PAC, 2 = SEDEX
-EBOOK_CHAVE = "alem-do-lucro.pdf"
 DECLARACAO_CONTEUDO = "0"                  # "1" para enviar com declaração de conteúdo em vez de NF-e
 # Remetente (quem posta o livro) ⚠️ preencher
 REMETENTE_NOME = ""
@@ -37,6 +35,3 @@ binding = "DB"
 database_name = "alem-do-lucro"
 database_id = "PREENCHER-APOS-CRIAR"       # npx wrangler d1 create alem-do-lucro
 
-[[r2_buckets]]
-binding = "ARQUIVOS"
-bucket_name = "alem-do-lucro-arquivos"     # guarda o PDF do e-book (privado)

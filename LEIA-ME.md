@@ -2,7 +2,7 @@
 
 ```
 site/            a página (HTML, CSS, JS, imagens, vídeos). Estática: sobe em qualquer hospedagem.
-api/             o servidor de pagamento e entrega (Cloudflare Worker): Asaas, Melhor Envio, e-book.
+api/             o servidor de pagamento e envio (Cloudflare Worker): Asaas e Melhor Envio.
 PLANO-PAGINA-DE-VENDAS.md   o plano completo (conceito, roteiro da abertura, arquitetura).
 ```
 
@@ -18,7 +18,7 @@ Abra `http://localhost:8000`. A abertura em tela preta aparece só na primeira v
 
 | O quê | Onde mexer |
 |---|---|
-| Preços reais (impresso e e-book) | `site/assets/js/config.js` **e** `api/wrangler.toml` (`PRECO_IMPRESSO`, `PRECO_EBOOK`) |
+| Preço real do impresso | `site/assets/js/config.js` **e** `api/wrangler.toml` (`PRECO_IMPRESSO`) |
 | Link do Kindle na Amazon | `site/assets/js/config.js` → `kindleUrl` |
 | E-mail de contato e domínio | `config.js` → `contato`; `wrangler.toml` → `SITE_URL`; links nas páginas de privacidade/trocas |
 | Licença web da fonte Braynerd (a fonte da capa) | Comprar a licença de webfont do autor (Bangkit Tri Setiadi). O arquivo atual só permite impressão. |
@@ -52,14 +52,6 @@ Cole o `database_id` que aparecer em `wrangler.toml`, e então:
 npx wrangler d1 execute alem-do-lucro --remote --file=schema.sql
 ```
 
-```bash
-npx wrangler r2 bucket create alem-do-lucro-arquivos
-```
-
-```bash
-npx wrangler r2 object put alem-do-lucro-arquivos/alem-do-lucro.pdf --file "../Diogo Faria/Livro Além do Lucro/Digital/Pdf - Miolo - Além do Lucro - Diogo Faria.pdf" --remote
-```
-
 Cadastre cada chave (lista em `api/.dev.vars.example`) com `npx wrangler secret put NOME`, descomente `routes` no `wrangler.toml` e publique:
 
 ```bash
@@ -73,9 +65,9 @@ npx wrangler deploy
 - **Resend** (e-mails de entrega). Verifique o domínio para enviar de `livro@seudominio`.
 - **Amazon KDP** (Kindle). Suba o arquivo `Diogo Faria/Livro Além do Lucro/Kindle/*.kpf` e cole o link da página do livro em `config.js`.
 
-**Como funciona uma venda:** checkout na página → a API recalcula preço e frete → cria a cobrança no Asaas → o comprador paga na fatura do Asaas → o webhook confirma →
-- **e-book:** e-mail com link de 7 dias para um PDF com nome e e-mail do comprador carimbados no rodapé;
-- **impresso:** a etiqueta entra no carrinho do Melhor Envio e alguém da equipe confere e compra a etiqueta no painel. A compra fica manual de propósito, porque debita saldo.
+**Formatos:** livro impresso vendido no site, com **frete grátis** para todo o Brasil. O e-book é vendido **só no Kindle (Amazon)**; não há venda de PDF.
+
+**Como funciona uma venda:** checkout na página (só o impresso) → a API confere se os Correios entregam no CEP e cria a cobrança no Asaas pelo preço do livro → o comprador paga na fatura do Asaas → o webhook confirma → a API escolhe o frete mais barato e põe a etiqueta no carrinho do Melhor Envio; alguém da equipe confere e compra a etiqueta no painel (o frete é custo da loja).
 
 ## Movimento (GSAP)
 

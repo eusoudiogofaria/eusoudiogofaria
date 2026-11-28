@@ -2,14 +2,15 @@
 //
 // Rotas
 //   POST /api/frete              { cep }                         → opções PAC/SEDEX (Melhor Envio)
-//   POST /api/checkout           { formato, cliente, endereco, frete } → { pagamentoUrl } (fatura Asaas)
-//   POST /api/webhook/asaas      eventos do Asaas (pagamento confirmado → entrega)
-//   GET  /api/ebook/:pedido?t=   download do PDF carimbado com nome e e-mail do comprador
+//   POST /api/checkout           { cliente, endereco }            → { pagamentoUrl } (fatura Asaas, só o livro)
+//   POST /api/webhook/asaas      eventos do Asaas (pagamento confirmado → etiqueta no Melhor Envio)
+//
+// Frete grátis: o comprador paga só o livro; o frete mais barato é escolhido ao gerar a etiqueta.
+// O e-book é vendido só no Kindle (Amazon); esta API não vende nem entrega PDF.
 //   POST /api/lead               { email, soma, fragil }        → guarda o lead (com consentimento)
 //
 // Preços e frete são SEMPRE recalculados aqui; nada que vem do navegador é usado como valor.
 
-import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { soDigitos, round2, emailValido, escapar, cpfValido } from './util.js';
 
 const LIVRO = {
@@ -28,7 +29,6 @@ export default {
       if (url.pathname === '/api/frete' && req.method === 'POST') res = await frete(req, env);
       else if (url.pathname === '/api/checkout' && req.method === 'POST') res = await checkout(req, env);
       else if (url.pathname === '/api/webhook/asaas' && req.method === 'POST') res = await webhookAsaas(req, env, ctx);
-      else if (url.pathname.startsWith('/api/ebook/') && req.method === 'GET') res = await baixarEbook(url, env);
       else if (url.pathname === '/api/lead' && req.method === 'POST') res = await lead(req, env);
       else res = json({ erro: 'Rota não encontrada.' }, 404);
       for (const [k, v] of Object.entries(cors)) res.headers.set(k, v);
@@ -70,50 +70,33 @@ async function frete(req, env) {
 // ---------------------------------------------------------------- checkout
 async function checkout(req, env) {
   const p = await req.json();
-  const formato = p.formato === 'ebook' ? 'ebook' : 'impresso';
   const cli = p.cliente || {};
   const cpf = soDigitos(cli.cpf);
   if (!cli.nome || !emailValido(cli.email) || !cpfValido(cpf)) return json({ erro: 'Confira nome, e-mail e CPF.' }, 400);
+  const end = p.endereco || {};
+  end.cep = soDigitos(end.cep);
+  if (end.cep.length !== 8 || !end.rua || !end.numero || !end.cidade || !/^[A-Z]{2}$/.test(end.uf || '')) return json({ erro: 'Confira o endereço de entrega.' }, 400);
+  // confere se os Correios entregam no CEP antes de cobrar (o frete é por conta da loja)
+  const opcoes = await cotarFrete(env, end.cep);
+  if (!opcoes.length) return json({ erro: 'Não encontramos entrega dos Correios para esse CEP. Confira o número.' }, 400);
 
-  let valorLivro = Number(formato === 'ebook' ? env.PRECO_EBOOK : env.PRECO_IMPRESSO);
-  let freteEscolhido = null;
-  let end = null;
-  if (formato === 'impresso') {
-    end = p.endereco || {};
-    end.cep = soDigitos(end.cep);
-    if (end.cep.length !== 8 || !end.rua || !end.numero || !end.cidade || !/^[A-Z]{2}$/.test(end.uf || '')) return json({ erro: 'Confira o endereço de entrega.' }, 400);
-    const opcoes = await cotarFrete(env, end.cep);
-    freteEscolhido = opcoes.find((o) => o.id === String(p.frete?.id));
-    if (!freteEscolhido) return json({ erro: 'Escolha de novo a opção de entrega.' }, 400);
-  }
-  const total = round2(valorLivro + (freteEscolhido ? freteEscolhido.preco : 0));
+  const total = round2(Number(env.PRECO_IMPRESSO));
   const id = crypto.randomUUID();
-
-  // cliente no Asaas
   const customer = await asaas(env, '/customers', {
     name: cli.nome, cpfCnpj: cpf, email: cli.email, mobilePhone: soDigitos(cli.celular),
-    ...(end ? { postalCode: end.cep, address: end.rua, addressNumber: end.numero, complement: end.complemento || undefined, province: end.bairro } : {}),
+    postalCode: end.cep, address: end.rua, addressNumber: end.numero, complement: end.complemento || undefined, province: end.bairro,
     notificationDisabled: false,
   });
-
-  // cobrança: o comprador escolhe Pix, cartão ou boleto na fatura
   const venc = new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10);
   const payment = await asaas(env, '/payments', {
-    customer: customer.id,
-    billingType: 'UNDEFINED',
-    value: total,
-    dueDate: venc,
-    description: formato === 'ebook' ? 'E-book Além do Lucro (PDF)' : `Livro Além do Lucro (impresso) + frete ${freteEscolhido.nome}`,
-    externalReference: id,
-    callback: env.SITE_URL ? { successUrl: `${env.SITE_URL}/obrigado.html?pedido=${id}`, autoRedirect: true } : undefined,
+    customer: customer.id, billingType: 'UNDEFINED', value: total, dueDate: venc,
+    description: 'Livro Além do Lucro (impresso) — frete grátis', externalReference: id,
+    callback: env.SITE_URL ? { successUrl: `${env.SITE_URL}/obrigado?pedido=${id}`, autoRedirect: true } : undefined,
   });
-
   await env.DB.prepare(
-    `INSERT INTO pedidos (id, formato, nome, email, cpf, celular, endereco, frete_servico, frete_nome, frete_valor, valor_livro, valor_total, asaas_customer, asaas_payment, status)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, 'aguardando')`
-  ).bind(id, formato, cli.nome, cli.email, cpf, soDigitos(cli.celular), end ? JSON.stringify(end) : null,
-    freteEscolhido?.id || null, freteEscolhido?.nome || null, freteEscolhido?.preco || 0, valorLivro, total, customer.id, payment.id).run();
-
+    `INSERT INTO pedidos (id, formato, nome, email, cpf, celular, endereco, frete_valor, valor_livro, valor_total, asaas_customer, asaas_payment, status)
+     VALUES (?1, 'impresso', ?2, ?3, ?4, ?5, ?6, 0, ?7, ?7, ?8, ?9, 'aguardando')`
+  ).bind(id, cli.nome, cli.email, cpf, soDigitos(cli.celular), JSON.stringify(end), total, customer.id, payment.id).run();
   return json({ pedido: id, pagamentoUrl: payment.invoiceUrl });
 }
 
@@ -130,50 +113,8 @@ async function webhookAsaas(req, env, ctx) {
   await env.DB.prepare("UPDATE pedidos SET status = 'pago', pago_em = datetime('now') WHERE id = ?1").bind(pedido.id).run();
 
   // entrega fora do tempo de resposta do webhook
-  ctx.waitUntil(pedido.formato === 'ebook' ? entregarEbook(env, pedido) : prepararEnvio(env, pedido));
+  ctx.waitUntil(prepararEnvio(env, pedido));
   return json({ ok: true });
-}
-
-// ---------------------------------------------------------------- e-book
-async function assinar(env, texto) {
-  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(env.LINK_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(texto));
-  return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
-
-async function entregarEbook(env, pedido) {
-  const expira = Date.now() + 7 * 864e5;
-  const t = `${expira}.${await assinar(env, `${pedido.id}.${expira}`)}`;
-  const link = `${env.SITE_URL}/api/ebook/${pedido.id}?t=${t}`;
-  await email(env, pedido.email, 'Seu e-book Além do Lucro chegou', `
-    <p>Olá, ${escapar(pedido.nome.split(' ')[0])}.</p>
-    <p>Obrigado por comprar <strong>Além do Lucro</strong>. Seu PDF está pronto:</p>
-    <p><a href="${link}">Baixar o e-book</a> (o link vale por 7 dias).</p>
-    <p>O arquivo leva o seu nome e e-mail no rodapé das páginas. Ele é seu: por favor, não compartilhe.</p>
-    <p>“Todo resultado começa com uma decisão: cuidar do que realmente importa.” — Diogo Faria</p>`);
-  await env.DB.prepare("UPDATE pedidos SET status = 'entregue', entregue_em = datetime('now') WHERE id = ?1").bind(pedido.id).run();
-}
-
-async function baixarEbook(url, env) {
-  const id = url.pathname.split('/').pop();
-  const [exp, sig] = (url.searchParams.get('t') || '').split('.');
-  if (!exp || Number(exp) < Date.now() || sig !== await assinar(env, `${id}.${exp}`)) return json({ erro: 'Link inválido ou expirado. Responda o e-mail da compra que enviamos um novo.' }, 403);
-  const pedido = await env.DB.prepare("SELECT * FROM pedidos WHERE id = ?1 AND formato = 'ebook' AND status IN ('pago','entregue')").bind(id).first();
-  if (!pedido) return json({ erro: 'Pedido não encontrado.' }, 404);
-
-  const obj = await env.ARQUIVOS.get(env.EBOOK_CHAVE || 'alem-do-lucro.pdf');
-  if (!obj) return json({ erro: 'Arquivo indisponível no momento.' }, 503);
-  const pdf = await PDFDocument.load(await obj.arrayBuffer());
-  const fonte = await pdf.embedFont(StandardFonts.Helvetica);
-  const marca = `Exemplar de ${pedido.nome} · ${pedido.email} · pedido ${pedido.id.slice(0, 8)}`;
-  for (const pagina of pdf.getPages()) {
-    const { width } = pagina.getSize();
-    const tam = 6.5;
-    const w = fonte.widthOfTextAtSize(marca, tam);
-    pagina.drawText(marca, { x: (width - w) / 2, y: 10, size: tam, font: fonte, color: rgb(0.45, 0.42, 0.38) });
-  }
-  const bytes = await pdf.save();
-  return new Response(bytes, { headers: { 'content-type': 'application/pdf', 'content-disposition': 'attachment; filename="Alem-do-Lucro-Diogo-Faria.pdf"', 'cache-control': 'private, no-store' } });
 }
 
 // ---------------------------------------------------------------- impresso
@@ -181,8 +122,12 @@ async function prepararEnvio(env, pedido) {
   // Coloca a etiqueta no carrinho do Melhor Envio. A compra da etiqueta (que debita o saldo
   // do Melhor Envio) fica manual no painel, de propósito: alguém confere o pedido antes de pagar o frete.
   const end = JSON.parse(pedido.endereco);
+  // frete grátis para o comprador: a loja usa o serviço mais barato disponível para o CEP
+  const [servico] = await cotarFrete(env, end.cep);
+  if (servico) await env.DB.prepare('UPDATE pedidos SET frete_servico = ?2, frete_nome = ?3, frete_valor = ?4 WHERE id = ?1').bind(pedido.id, servico.id, servico.nome, servico.preco).run();
+  pedido.frete_nome = servico ? servico.nome : 'Correios';
   const r = await melhorEnvio(env, '/api/v2/me/cart', {
-    service: Number(pedido.frete_servico),
+    service: Number(servico ? servico.id : 1),
     from: {
       name: env.REMETENTE_NOME, phone: env.REMETENTE_TELEFONE, email: env.REMETENTE_EMAIL, document: env.REMETENTE_CPF || undefined,
       company_document: env.REMETENTE_CNPJ || undefined, address: env.REMETENTE_RUA, number: env.REMETENTE_NUMERO,

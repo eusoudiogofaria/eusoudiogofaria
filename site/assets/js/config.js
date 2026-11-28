@@ -3,7 +3,6 @@
 window.ADL_CONFIG = {
   precos: {
     impresso: 59.9, // R$ — exemplo
-    ebook: 29.9,    // R$ — exemplo
   },
   // Link da página do livro na Amazon (Kindle). Preencher com o link do KDP quando publicado.
   kindleUrl: '',

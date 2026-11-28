@@ -408,6 +408,7 @@ h1, h2 { font-family: var(--font-display); font-weight: 400; text-transform: upp
 .checkout__fechar { font-size: var(--t-nota); min-height: 2.75rem; }
 .checkout fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 0.6rem; }
 .checkout legend { font-size: var(--t-nota); color: var(--suave); margin-bottom: 0.6rem; padding: 0; }
+.checkout__produto { display: flex; justify-content: space-between; gap: 1rem; min-height: 3.25rem; align-items: center; padding: 0 1rem; background: var(--creme-2); font-variant-numeric: tabular-nums; }
 .checkout__formatos label, .checkout__fretes label { display: flex; gap: 0.75rem; align-items: center; min-height: 3.25rem; padding: 0 1rem; background: var(--creme-2); cursor: pointer; transition: background-color 180ms ease; }
 .checkout__formatos label:has(input:checked), .checkout__fretes label:has(input:checked) { background: #DCCFB8; }
 .checkout__formatos span, .checkout__fretes span { margin-left: auto; font-variant-numeric: tabular-nums; }
