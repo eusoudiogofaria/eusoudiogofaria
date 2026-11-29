@@ -1,0 +1,14 @@
+# Traefik (arquivo): o painel do Easypanel em painel.<domínio>, com SSL.
+http:
+  routers:
+    painel:
+      rule: Host(`painel.eusoudiogofaria.xyz`)
+      entryPoints: [https]
+      service: easypanel
+      tls:
+        certResolver: letsencrypt
+    painel-http:
+      rule: Host(`painel.eusoudiogofaria.xyz`)
+      entryPoints: [http]
+      service: easypanel
+      middlewares: [redirect-to-https]
