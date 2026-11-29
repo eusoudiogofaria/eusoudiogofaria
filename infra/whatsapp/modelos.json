@@ -1,0 +1,124 @@
+{
+  "idioma": "pt_BR",
+  "conta": "Diogo Faria",
+  "numero": "+55 21 97444-7046",
+  "phone_number_id": "1432223109980617",
+  "waba_id": "1164347353140648",
+  "modelos": [
+    {
+      "nome": "pedido_reservado",
+      "id": "1681224503727502",
+      "categoria": "UTILITY",
+      "evento": "pedido.criado",
+      "cabecalho": "Seu exemplar está reservado",
+      "corpo": "Olá, {{1}}! Recebemos o pedido #{{2}} do livro Além do Lucro, no valor de R$ {{3}}.\n\nO exemplar fica separado para você até {{4}}. Para concluir, é só pagar pelo botão abaixo, por Pix, cartão ou boleto.",
+      "variaveis": [
+        "primeiro nome",
+        "número do pedido",
+        "valor (59,90)",
+        "vencimento (dd/mm)"
+      ],
+      "botao": {
+        "tipo": "URL",
+        "texto": "Pagar agora",
+        "url": "https://www.asaas.com/i/{{1}}",
+        "variavel": "id da fatura (fim do invoiceUrl do Asaas)"
+      },
+      "rodape": "Além do Lucro · Diogo Faria"
+    },
+    {
+      "nome": "pagamento_lembrete",
+      "id": "1196603706028282",
+      "categoria": "UTILITY",
+      "evento": "pagamento.lembrete",
+      "corpo": "Oi, {{1}}. Seu exemplar de Além do Lucro (pedido #{{2}}) ainda está separado, mas o pagamento não foi concluído.\n\nO link de pagamento vale até {{3}}. Se tiver alguma dúvida, é só responder esta mensagem.",
+      "variaveis": [
+        "primeiro nome",
+        "número do pedido",
+        "vencimento (dd/mm)"
+      ],
+      "botao": {
+        "tipo": "URL",
+        "texto": "Pagar agora",
+        "url": "https://www.asaas.com/i/{{1}}",
+        "variavel": "id da fatura"
+      },
+      "rodape": "Além do Lucro · Diogo Faria"
+    },
+    {
+      "nome": "pagamento_confirmado",
+      "id": "3374084102980650",
+      "categoria": "UTILITY",
+      "evento": "pedido.pago",
+      "cabecalho": "Pagamento confirmado",
+      "corpo": "Tudo certo, {{1}}! O pagamento do pedido #{{2}} foi confirmado.\n\nAgora o seu exemplar de Além do Lucro vai ser embalado e postado. Assim que ele sair, mandamos o código de rastreio por aqui e por e-mail.",
+      "variaveis": [
+        "primeiro nome",
+        "número do pedido"
+      ],
+      "rodape": "Além do Lucro · Diogo Faria"
+    },
+    {
+      "nome": "pedido_enviado",
+      "id": "1834922207632791",
+      "categoria": "UTILITY",
+      "evento": "pedido.enviado",
+      "cabecalho": "Seu livro está a caminho",
+      "corpo": "Boa notícia, {{1}}: o pedido #{{2}} foi postado.\n\nCódigo de rastreio: {{3}}. Você pode acompanhar a entrega pelo botão abaixo.",
+      "variaveis": [
+        "primeiro nome",
+        "número do pedido",
+        "código de rastreio"
+      ],
+      "botao": {
+        "tipo": "URL",
+        "texto": "Rastrear entrega",
+        "url": "https://www.melhorrastreio.com.br/rastreio/{{1}}",
+        "variavel": "código de rastreio"
+      },
+      "rodape": "Além do Lucro · Diogo Faria"
+    },
+    {
+      "nome": "pedido_entregue",
+      "id": "2189038665068024",
+      "categoria": "UTILITY",
+      "evento": "pedido.entregue",
+      "corpo": "Oi, {{1}}. A transportadora confirmou a entrega do pedido #{{2}}: seu exemplar de Além do Lucro chegou.\n\nSe algo veio errado ou danificado, responda esta mensagem que a gente resolve.",
+      "variaveis": [
+        "primeiro nome",
+        "número do pedido"
+      ],
+      "rodape": "Além do Lucro · Diogo Faria"
+    },
+    {
+      "nome": "pagamento_vencido",
+      "id": "1177331431421403",
+      "categoria": "UTILITY",
+      "evento": "pagamento.vencido",
+      "corpo": "Oi, {{1}}. O prazo de pagamento do pedido #{{2}} terminou e a reserva foi cancelada. Nenhum valor foi cobrado.\n\nSe ainda quiser o livro, é só fazer um novo pedido pelo site.",
+      "variaveis": [
+        "primeiro nome",
+        "número do pedido"
+      ],
+      "rodape": "Além do Lucro · Diogo Faria"
+    },
+    {
+      "nome": "novidade_livro",
+      "id": "1133263489496915",
+      "categoria": "MARKETING",
+      "evento": "campanha (só para quem autorizou)",
+      "cabecalho": "Além do Lucro",
+      "corpo": "Oi, {{1}}. Aqui é a equipe do Diogo Faria, com uma novidade sobre o livro Além do Lucro: {{2}}\n\nPara não receber mais estas mensagens, responda SAIR.",
+      "variaveis": [
+        "primeiro nome",
+        "a novidade (frase completa, terminando com ponto)"
+      ],
+      "botao": {
+        "tipo": "URL",
+        "texto": "Ver no site",
+        "url": "https://www.eusoudiogofaria.com.br/"
+      },
+      "rodape": "Além do Lucro · Diogo Faria"
+    }
+  ]
+}
