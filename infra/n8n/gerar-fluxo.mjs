@@ -18,8 +18,8 @@ const modelos = readFileSync(join(aqui, 'emails/modelos.js'), 'utf8').replace(/\
 
 // ---- configuração (não há segredos aqui; as chaves ficam nas credenciais do n8n)
 const CFG = {
-  remetente: 'Diogo Faria <contato@eusoudiogofaria.com.br>',
-  responderPara: 'contato@eusoudiogofaria.com.br',
+  remetente: 'Além do Lucro <alemdolucro@eusoudiogofaria.com.br>', // só envia; não recebe respostas
+  responderPara: 'contato@eusoudiogofaria.com.br', // se alguém clicar em responder, vai para o suporte
   equipe: 'contato@eusoudiogofaria.com.br', // recebe o aviso de pedido pago e os alertas de erro
   api: 'https://www.eusoudiogofaria.com.br/api', // API da loja (consulta o status do pedido)
   esperaLembreteHoras: 20,

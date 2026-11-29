@@ -147,7 +147,7 @@ function moldura({ previa, chapeu, titulo, corpo, rodapeExtra = '' }) {
     </td></tr>
     <!-- rodapé -->
     <tr><td bgcolor="${MARCA.preto}" class="pad" style="background:${MARCA.preto};padding:28px 40px;">
-      <p style="margin:0 0 10px;font-family:${FONTE_TEXTO};font-size:13px;line-height:1.6;color:#B9B0A3;">Dúvidas? É só responder este e-mail ou escrever para <a href="mailto:${MARCA.contato}" style="color:${MARCA.bronze};">${MARCA.contato}</a>.</p>
+      <p style="margin:0 0 10px;font-family:${FONTE_TEXTO};font-size:13px;line-height:1.6;color:#B9B0A3;">Este endereço só envia avisos e não recebe respostas. Precisa de ajuda? Escreva para <a href="mailto:${MARCA.contato}" style="color:${MARCA.bronze};">${MARCA.contato}</a>.</p>
       ${rodapeExtra}
       <p style="margin:0;font-family:${FONTE_TEXTO};font-size:12px;line-height:1.6;color:#7D766C;">
         <a href="${MARCA.site}" style="color:#7D766C;">eusoudiogofaria.com.br</a> &nbsp;·&nbsp;
@@ -165,7 +165,7 @@ function moldura({ previa, chapeu, titulo, corpo, rodapeExtra = '' }) {
 
 // texto simples (versão sem HTML, melhora a entrega e a leitura em relógios etc.)
 function textoSimples(linhas) {
-  return [...linhas, '', 'Um abraço,', 'Diogo Faria', '', `Dúvidas: ${MARCA.contato}`, MARCA.site].join('\n');
+  return [...linhas, '', 'Um abraço,', 'Diogo Faria', '', `Este endereço não recebe respostas. Ajuda: ${MARCA.contato}`, MARCA.site].join('\n');
 }
 
 // ------------------------------------------------------------------ modelos
@@ -262,8 +262,8 @@ const MODELOS = {
         + paragrafo(`${esc(nome)}, os Correios confirmaram a entrega do seu exemplar de <strong>Além do Lucro</strong>.`)
         + paragrafo('Uma sugestão: antes de começar, faça o balanço da abertura do site. Ele mostra qual área da sua vida está pedindo atenção, e o sumário indica em que página começa esse capítulo.')
         + botao('Fazer o meu balanço', MARCA.site + '/?balanco=1')
-        + paragrafo(`<span style="color:${MARCA.cinza};font-size:14px;">Se algo chegou diferente do esperado, responda este e-mail. As regras de troca estão em <a href="${MARCA.site}/trocas">eusoudiogofaria.com.br/trocas</a>.</span>`),
-      texto: [`${nome}, o seu exemplar de Além do Lucro foi entregue.`, `Sugestão: faça o balanço do site antes de começar: ${MARCA.site}/?balanco=1`, `Algum problema? Responda este e-mail. Trocas: ${MARCA.site}/trocas`],
+        + paragrafo(`<span style="color:${MARCA.cinza};font-size:14px;">Se algo chegou diferente do esperado, escreva para <a href="mailto:${MARCA.contato}">${MARCA.contato}</a>. As regras de troca estão em <a href="${MARCA.site}/trocas">eusoudiogofaria.com.br/trocas</a>.</span>`),
+      texto: [`${nome}, o seu exemplar de Além do Lucro foi entregue.`, `Sugestão: faça o balanço do site antes de começar: ${MARCA.site}/?balanco=1`, `Algum problema? Escreva para ${MARCA.contato}. Trocas: ${MARCA.site}/trocas`],
     };
   },
 
@@ -276,9 +276,9 @@ const MODELOS = {
       titulo: 'Como está<br>a leitura?',
       corpo: paragrafo(`Olá, ${esc(nome)}. Já faz alguns dias que o livro chegou, e eu queria saber uma coisa só:`)
         + citacao('Qual página fez você parar e pensar?', '')
-        + paragrafo('Responda este e-mail com a página e o que ela mexeu em você. Eu leio as respostas.')
+        + paragrafo(`Conte a página e o que ela mexeu em você escrevendo para <a href="mailto:${MARCA.contato}">${MARCA.contato}</a>. Eu leio as mensagens.`)
         + paragrafo(`Se o livro fez sentido para você, pense em alguém que precisa dele agora. O link é <a href="${MARCA.site}">eusoudiogofaria.com.br</a>.`),
-      texto: [`Olá, ${nome}. Já faz alguns dias que o livro chegou.`, 'Qual página fez você parar e pensar? Responda este e-mail, eu leio as respostas.', `Se fez sentido, indique para alguém: ${MARCA.site}`],
+      texto: [`Olá, ${nome}. Já faz alguns dias que o livro chegou.`, `Qual página fez você parar e pensar? Conte para ${MARCA.contato}, eu leio as mensagens.`, `Se fez sentido, indique para alguém: ${MARCA.site}`],
       tags: [{ name: 'tipo', value: 'relacionamento' }],
     };
   },
@@ -306,7 +306,7 @@ const MODELOS = {
       titulo: 'Reembolso<br>feito.',
       corpo: paragrafo(`Olá, ${esc(nome)}. Fizemos o reembolso de <strong>${brl(p.valor_reembolso || p.valor_total)}</strong> referente ao pedido #${numero(p)}.`)
         + paragrafo('No Pix, o valor volta para a conta de origem em instantes. No cartão, o estorno aparece na fatura em até duas faturas, conforme o banco emissor.')
-        + paragrafo('Se ficou alguma dúvida, responda este e-mail.'),
+        + paragrafo(`Se ficou alguma dúvida, escreva para <a href="mailto:${MARCA.contato}">${MARCA.contato}</a>.`),
       texto: [`Olá, ${nome}. Fizemos o reembolso de ${brl(p.valor_reembolso || p.valor_total)} do pedido #${numero(p)}.`, 'Pix: volta em instantes. Cartão: aparece em até duas faturas.'],
     };
   },
@@ -341,8 +341,8 @@ const MODELOS = {
           + (l.fragil_pagina ? paragrafo(`No livro, esse capítulo começa na <strong>página ${esc(l.fragil_pagina)}</strong>.`) : '') : '')
         + comCapa(paragrafo('<strong>Além do Lucro</strong> é sobre essas contas: família, saúde, força emocional, intelecto e fé. Porque lucro não é destino. É consequência.'))
         + botao('Conhecer o livro', MARCA.site + '/#oferta'),
-      rodapeExtra: `<p style="margin:0 0 10px;font-family:${FONTE_TEXTO};font-size:12px;line-height:1.6;color:#7D766C;">Você recebeu este e-mail porque deixou o seu endereço no balanço do site. Não quer mais receber? Responda com “sair”.</p>`,
-      texto: ['Obrigado por responder ao balanço do site.', area ? `A conta mais frágil foi: ${area}.` : '', l.fragil_pagina ? `No livro, esse capítulo começa na página ${l.fragil_pagina}.` : '', `Conheça o livro: ${MARCA.site}/#oferta`, '', 'Não quer mais receber? Responda com "sair".'],
+      rodapeExtra: `<p style="margin:0 0 10px;font-family:${FONTE_TEXTO};font-size:12px;line-height:1.6;color:#7D766C;">Você recebeu este e-mail porque deixou o seu endereço no balanço do site. Não quer mais receber? Escreva “sair” para <a href="mailto:${MARCA.contato}">${MARCA.contato}</a>.</p>`,
+      texto: ['Obrigado por responder ao balanço do site.', area ? `A conta mais frágil foi: ${area}.` : '', l.fragil_pagina ? `No livro, esse capítulo começa na página ${l.fragil_pagina}.` : '', `Conheça o livro: ${MARCA.site}/#oferta`, '', `Não quer mais receber? Escreva "sair" para ${MARCA.contato}.`],
       tags: [{ name: 'tipo', value: 'lead' }],
     };
   },

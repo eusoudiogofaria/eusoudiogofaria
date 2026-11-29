@@ -1,6 +1,6 @@
 # E-mails da loja (n8n + Resend)
 
-A API da loja não envia e-mail. Cada etapa do pedido vira um **evento** que a API manda para o n8n (`POST https://n8n.eusoudiogofaria.xyz/webhook/loja`, com o cabeçalho `X-Loja-Token`). O n8n monta o e-mail com a identidade do livro e envia pelo Resend, como `Diogo Faria <contato@eusoudiogofaria.com.br>`. As respostas dos clientes caem no contato@.
+A API da loja não envia e-mail. Cada etapa do pedido vira um **evento** que a API manda para o n8n (`POST https://n8n.eusoudiogofaria.xyz/webhook/loja`, com o cabeçalho `X-Loja-Token`). O n8n monta o e-mail com a identidade do livro e envia pelo Resend, como `Além do Lucro <alemdolucro@eusoudiogofaria.com.br>`, um endereço que só envia. O suporte é o contato@, que aparece em todos os e-mails e recebe as respostas de quem clicar em "responder".
 
 ## Os e-mails
 
