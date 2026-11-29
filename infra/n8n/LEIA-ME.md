@@ -20,12 +20,15 @@ A API da loja não envia e-mail. Cada etapa do pedido vira um **evento** que a A
 
 Para ver as prévias, abra `emails/previas/index.html` no navegador.
 
+Os mesmos eventos também saem por WhatsApp quando o pedido tem celular e existe modelo aprovado. Veja `infra/whatsapp/LEIA-ME.md`.
+
 Se um fluxo falhar (Resend fora do ar, API sem resposta), o fluxo **Loja · Erros** manda um alerta para o contato@ com o link da execução.
 
 ## Arquivos
 
 ```
 emails/modelos.js   os modelos (texto, layout, cores). É aqui que se edita.
+../whatsapp/mensagens.js  evento → modelo de WhatsApp
 emails/previa.mjs   gera emails/previas/*.html com dados de exemplo
 gerar-fluxo.mjs     gera fluxos/*.json (os fluxos do n8n) a partir dos modelos
 fluxos/             Loja · E-mails e Loja · Erros, prontos para importar

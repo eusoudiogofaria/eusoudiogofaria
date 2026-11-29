@@ -402,6 +402,90 @@
       "waitBetweenTries": 5000
     },
     {
+      "id": "00000000-0000-4000-8000-000000000016",
+      "name": "Montar WhatsApp",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        760,
+        -60
+      ],
+      "parameters": {
+        "jsCode": "// Mensagens de WhatsApp: cópia de infra/whatsapp/mensagens.js (gerada por gerar-fluxo.mjs). Edite lá e gere de novo.\n// Mensagens de WhatsApp da loja: evento → modelo aprovado na Meta (ver modelos.json).\n// montarWhatsApp(evento, dados) → corpo para POST /{phone_number_id}/messages, ou null quando não há o que enviar.\n// Sem dependências: o mesmo código roda no Node (testes) e no nó Code do n8n (gerar-fluxo.mjs embute este arquivo).\n\nconst waPrimeiroNome = (n) => String(n || '').trim().split(/\\s+/)[0] || 'leitor';\nconst waNumeroPedido = (p) => String(p.numero || p.id || '').slice(0, 8).toUpperCase();\nconst waValor = (v) => Number(v || 0).toFixed(2).replace('.', ',');\nconst waData = (v) => {\n  const m = String(v || '').match(/^(\\d{4})-(\\d{2})-(\\d{2})/);\n  return m ? `${m[3]}/${m[2]}` : String(v || '');\n};\n// Celular salvo só com dígitos (DDD + número). WhatsApp quer o formato internacional sem \"+\".\nconst waTelefone = (cel) => {\n  let d = String(cel || '').replace(/\\D/g, '');\n  if (d.length === 10 || d.length === 11) d = '55' + d;\n  return d.length >= 12 && d.length <= 13 ? d : null;\n};\n// Fim do link da fatura do Asaas (https://www.asaas.com/i/XXXX → XXXX). O botão do modelo completa o resto.\nconst waFatura = (url) => {\n  const m = String(url || '').match(/asaas\\.com\\/i\\/([^/?#]+)/);\n  return m ? m[1] : null;\n};\n\nconst waTexto = (...valores) => ({ type: 'body', parameters: valores.map((v) => ({ type: 'text', text: String(v) })) });\nconst waBotao = (valor) => ({ type: 'button', sub_type: 'url', index: '0', parameters: [{ type: 'text', text: String(valor) }] });\n\nfunction montarWhatsApp(evento, p) {\n  p = p || {};\n  const para = waTelefone(p.celular);\n  if (!para) return null;\n  const nome = waPrimeiroNome(p.nome);\n  const num = waNumeroPedido(p);\n  let modelo, componentes;\n\n  switch (evento) {\n    case 'pedido.criado': {\n      const fatura = waFatura(p.pagamento_url);\n      if (!fatura) return null;\n      modelo = 'pedido_reservado';\n      componentes = [waTexto(nome, num, waValor(p.valor_total), waData(p.vencimento)), waBotao(fatura)];\n      break;\n    }\n    case 'pagamento.lembrete': {\n      const fatura = waFatura(p.pagamento_url);\n      if (!fatura) return null;\n      modelo = 'pagamento_lembrete';\n      componentes = [waTexto(nome, num, waData(p.vencimento)), waBotao(fatura)];\n      break;\n    }\n    case 'pedido.pago':\n      modelo = 'pagamento_confirmado';\n      componentes = [waTexto(nome, num)];\n      break;\n    case 'pedido.enviado':\n      if (!p.rastreio) return null;\n      modelo = 'pedido_enviado';\n      componentes = [waTexto(nome, num, p.rastreio), waBotao(p.rastreio)];\n      break;\n    case 'pedido.entregue':\n      modelo = 'pedido_entregue';\n      componentes = [waTexto(nome, num)];\n      break;\n    case 'pagamento.vencido':\n      modelo = 'pagamento_vencido';\n      componentes = [waTexto(nome, num)];\n      break;\n    default:\n      return null; // reembolso, nota fiscal, lead: só e-mail por enquanto\n  }\n\n  return {\n    chave: [evento, p.id || '', para].join(':'),\n    mensagem: {\n      messaging_product: 'whatsapp',\n      to: para,\n      type: 'template',\n      template: { name: modelo, language: { code: 'pt_BR' }, components: componentes },\n    },\n  };\n}\n\n\nconst saida = [];\nfor (const item of $input.all()) {\n  const m = montarWhatsApp(item.json.evento, item.json.dados);\n  if (m) saida.push({ json: m });\n}\nreturn saida;"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000017",
+      "name": "Enviar WhatsApp",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1000,
+        -60
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v23.0/1432223109980617/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.mensagem) }}",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "whatsappToken001",
+          "name": "WhatsApp · token da Meta"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000018",
+      "name": "Montar WhatsApp do lembrete",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1720,
+        140
+      ],
+      "parameters": {
+        "jsCode": "// Mensagens de WhatsApp: cópia de infra/whatsapp/mensagens.js (gerada por gerar-fluxo.mjs). Edite lá e gere de novo.\n// Mensagens de WhatsApp da loja: evento → modelo aprovado na Meta (ver modelos.json).\n// montarWhatsApp(evento, dados) → corpo para POST /{phone_number_id}/messages, ou null quando não há o que enviar.\n// Sem dependências: o mesmo código roda no Node (testes) e no nó Code do n8n (gerar-fluxo.mjs embute este arquivo).\n\nconst waPrimeiroNome = (n) => String(n || '').trim().split(/\\s+/)[0] || 'leitor';\nconst waNumeroPedido = (p) => String(p.numero || p.id || '').slice(0, 8).toUpperCase();\nconst waValor = (v) => Number(v || 0).toFixed(2).replace('.', ',');\nconst waData = (v) => {\n  const m = String(v || '').match(/^(\\d{4})-(\\d{2})-(\\d{2})/);\n  return m ? `${m[3]}/${m[2]}` : String(v || '');\n};\n// Celular salvo só com dígitos (DDD + número). WhatsApp quer o formato internacional sem \"+\".\nconst waTelefone = (cel) => {\n  let d = String(cel || '').replace(/\\D/g, '');\n  if (d.length === 10 || d.length === 11) d = '55' + d;\n  return d.length >= 12 && d.length <= 13 ? d : null;\n};\n// Fim do link da fatura do Asaas (https://www.asaas.com/i/XXXX → XXXX). O botão do modelo completa o resto.\nconst waFatura = (url) => {\n  const m = String(url || '').match(/asaas\\.com\\/i\\/([^/?#]+)/);\n  return m ? m[1] : null;\n};\n\nconst waTexto = (...valores) => ({ type: 'body', parameters: valores.map((v) => ({ type: 'text', text: String(v) })) });\nconst waBotao = (valor) => ({ type: 'button', sub_type: 'url', index: '0', parameters: [{ type: 'text', text: String(valor) }] });\n\nfunction montarWhatsApp(evento, p) {\n  p = p || {};\n  const para = waTelefone(p.celular);\n  if (!para) return null;\n  const nome = waPrimeiroNome(p.nome);\n  const num = waNumeroPedido(p);\n  let modelo, componentes;\n\n  switch (evento) {\n    case 'pedido.criado': {\n      const fatura = waFatura(p.pagamento_url);\n      if (!fatura) return null;\n      modelo = 'pedido_reservado';\n      componentes = [waTexto(nome, num, waValor(p.valor_total), waData(p.vencimento)), waBotao(fatura)];\n      break;\n    }\n    case 'pagamento.lembrete': {\n      const fatura = waFatura(p.pagamento_url);\n      if (!fatura) return null;\n      modelo = 'pagamento_lembrete';\n      componentes = [waTexto(nome, num, waData(p.vencimento)), waBotao(fatura)];\n      break;\n    }\n    case 'pedido.pago':\n      modelo = 'pagamento_confirmado';\n      componentes = [waTexto(nome, num)];\n      break;\n    case 'pedido.enviado':\n      if (!p.rastreio) return null;\n      modelo = 'pedido_enviado';\n      componentes = [waTexto(nome, num, p.rastreio), waBotao(p.rastreio)];\n      break;\n    case 'pedido.entregue':\n      modelo = 'pedido_entregue';\n      componentes = [waTexto(nome, num)];\n      break;\n    case 'pagamento.vencido':\n      modelo = 'pagamento_vencido';\n      componentes = [waTexto(nome, num)];\n      break;\n    default:\n      return null; // reembolso, nota fiscal, lead: só e-mail por enquanto\n  }\n\n  return {\n    chave: [evento, p.id || '', para].join(':'),\n    mensagem: {\n      messaging_product: 'whatsapp',\n      to: para,\n      type: 'template',\n      template: { name: modelo, language: { code: 'pt_BR' }, components: componentes },\n    },\n  };\n}\n\n\nconst saida = [];\nfor (const item of $input.all()) {\n  const m = montarWhatsApp(item.json.evento, item.json.dados);\n  if (m) saida.push({ json: m });\n}\nreturn saida;"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000019",
+      "name": "Enviar WhatsApp do lembrete",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1960,
+        140
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v23.0/1432223109980617/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.mensagem) }}",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "whatsappToken001",
+          "name": "WhatsApp · token da Meta"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000
+    },
+    {
       "id": "00000000-0000-4000-8000-000000000015",
       "name": "Sobre este fluxo",
       "type": "n8n-nodes-base.stickyNote",
@@ -414,7 +498,7 @@
         "width": 720,
         "height": 340,
         "color": 7,
-        "content": "## Loja · E-mails\nA API da loja chama **POST /webhook/loja** com o cabeçalho `X-Loja-Token` e o corpo `{ \"evento\": \"...\", \"dados\": { ...pedido } }`.\n\nEventos: pedido.criado · pedido.pago · pedido.enviado · pedido.entregue · pagamento.vencido · pedido.reembolsado · nota.emitida · lead.balanco\n\nAgendados: lembrete de pagamento 20 h depois do pedido (só se ainda não pagou) e \"como está a leitura?\" 10 dias depois da entrega.\n\n**Os modelos não são editados aqui.** A fonte é `infra/n8n/emails/modelos.js` no repositório. Depois de editar, rode `node infra/n8n/gerar-fluxo.mjs` e importe de novo."
+        "content": "## Loja · E-mails\nA API da loja chama **POST /webhook/loja** com o cabeçalho `X-Loja-Token` e o corpo `{ \"evento\": \"...\", \"dados\": { ...pedido } }`.\n\nEventos: pedido.criado · pedido.pago · pedido.enviado · pedido.entregue · pagamento.vencido · pedido.reembolsado · nota.emitida · lead.balanco\n\nAgendados: lembrete de pagamento 20 h depois do pedido (só se ainda não pagou) e \"como está a leitura?\" 10 dias depois da entrega.\n\nWhatsApp: os eventos com modelo aprovado também saem por WhatsApp quando o pedido tem celular.\n\n**Os modelos não são editados aqui.** A fonte é `infra/n8n/emails/modelos.js` (e-mail) e `infra/whatsapp/mensagens.js` (WhatsApp) no repositório. Depois de editar, rode `node infra/n8n/gerar-fluxo.mjs` e importe de novo."
       }
     }
   ],
@@ -446,6 +530,11 @@
         [
           {
             "node": "Montar e-mail",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Montar WhatsApp",
             "type": "main",
             "index": 0
           }
@@ -516,6 +605,33 @@
         [
           {
             "node": "Montar lembrete",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Montar WhatsApp do lembrete",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar WhatsApp": {
+      "main": [
+        [
+          {
+            "node": "Enviar WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar WhatsApp do lembrete": {
+      "main": [
+        [
+          {
+            "node": "Enviar WhatsApp do lembrete",
             "type": "main",
             "index": 0
           }

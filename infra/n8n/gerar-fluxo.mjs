@@ -5,7 +5,7 @@
 // Fluxo "Loja · E-mails"
 //   Webhook POST /webhook/loja (cabeçalho X-Loja-Token)
 //     → Preparar: separa o que sai agora e o que é agendado
-//     → agora ............................ Montar e-mail → Resend
+//     → agora ............................ Montar e-mail → Resend, e Montar WhatsApp → Meta (se houver celular e modelo)
 //     → lembrete (pedido.criado) ......... espera 20 h → consulta a API → ainda aguardando? → lembrete
 //     → acompanhamento (pedido.entregue) . espera 10 dias → "como está a leitura?"
 // Fluxo "Loja · Erros": qualquer falha nos fluxos da loja vira um e-mail para a equipe.
@@ -14,7 +14,9 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const aqui = dirname(fileURLToPath(import.meta.url));
-const modelos = readFileSync(join(aqui, 'emails/modelos.js'), 'utf8').replace(/\nif \(typeof module[^\n]*\n?/, '\n');
+const semModule = (t) => t.replace(/\nif \(typeof module[^\n]*\n?/, '\n');
+const modelos = semModule(readFileSync(join(aqui, 'emails/modelos.js'), 'utf8'));
+const mensagensWa = semModule(readFileSync(join(aqui, '../whatsapp/mensagens.js'), 'utf8'));
 
 // ---- configuração (não há segredos aqui; as chaves ficam nas credenciais do n8n)
 const CFG = {
@@ -28,7 +30,9 @@ const CFG = {
 const CRED = {
   token: { id: 'lojaTokenApi0001', name: 'Loja · token da API' },
   resend: { id: 'resendApiKey0001', name: 'Resend' },
+  whatsapp: { id: 'whatsappToken001', name: 'WhatsApp · token da Meta' },
 };
+const WA_NUMERO_ID = '1432223109980617'; // +55 21 97444-7046
 
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const pos = (x, y) => [x, y];
@@ -74,7 +78,32 @@ const codLembrete = `// Usa os dados atuais do pedido (vindos da API) para monta
 const p = $json.pedido || {};
 return { json: { evento: 'pagamento.lembrete', dados: p } };`;
 
+const codMontarWa = `// Mensagens de WhatsApp: cópia de infra/whatsapp/mensagens.js (gerada por gerar-fluxo.mjs). Edite lá e gere de novo.
+${mensagensWa}
+const saida = [];
+for (const item of $input.all()) {
+  const m = montarWhatsApp(item.json.evento, item.json.dados);
+  if (m) saida.push({ json: m });
+}
+return saida;`;
+
 // --------------------------------------------------------------- nós
+// WhatsApp: roda depois do e-mail. Sem celular, ou evento sem modelo, não sai nada.
+const montarWa = (n, x, y, nome) => ({
+  id: id(n), name: nome, type: 'n8n-nodes-base.code', typeVersion: 2, position: pos(x, y),
+  parameters: { jsCode: codMontarWa },
+});
+const enviarWa = (n, x, y, nome) => ({
+  id: id(n), name: nome, type: 'n8n-nodes-base.httpRequest', typeVersion: 4.2, position: pos(x, y),
+  parameters: {
+    method: 'POST', url: `https://graph.facebook.com/v23.0/${WA_NUMERO_ID}/messages`,
+    authentication: 'genericCredentialType', genericAuthType: 'httpHeaderAuth',
+    sendBody: true, specifyBody: 'json', jsonBody: '={{ JSON.stringify($json.mensagem) }}',
+    options: {},
+  },
+  credentials: { httpHeaderAuth: CRED.whatsapp },
+  retryOnFail: true, maxTries: 2, waitBetweenTries: 5000,
+});
 const resend = (n, x, y, nome = 'Enviar pelo Resend') => ({
   id: id(n), name: nome, type: 'n8n-nodes-base.httpRequest', typeVersion: 4.2, position: pos(x, y),
   parameters: {
@@ -148,11 +177,16 @@ const nos = [
   montar(13, 1000, 520, 'Montar acompanhamento'),
   resend(14, 1240, 520, 'Enviar acompanhamento'),
 
+  montarWa(16, 760, -60, 'Montar WhatsApp'),
+  enviarWa(17, 1000, -60, 'Enviar WhatsApp'),
+  montarWa(18, 1720, 140, 'Montar WhatsApp do lembrete'),
+  enviarWa(19, 1960, 140, 'Enviar WhatsApp do lembrete'),
+
   {
     id: id(15), name: 'Sobre este fluxo', type: 'n8n-nodes-base.stickyNote', typeVersion: 1, position: pos(-40, -120),
     parameters: {
       width: 720, height: 340, color: 7,
-      content: `## Loja · E-mails\nA API da loja chama **POST /webhook/loja** com o cabeçalho \`X-Loja-Token\` e o corpo \`{ "evento": "...", "dados": { ...pedido } }\`.\n\nEventos: pedido.criado · pedido.pago · pedido.enviado · pedido.entregue · pagamento.vencido · pedido.reembolsado · nota.emitida · lead.balanco\n\nAgendados: lembrete de pagamento ${CFG.esperaLembreteHoras} h depois do pedido (só se ainda não pagou) e "como está a leitura?" ${CFG.esperaAcompanhamentoDias} dias depois da entrega.\n\n**Os modelos não são editados aqui.** A fonte é \`infra/n8n/emails/modelos.js\` no repositório. Depois de editar, rode \`node infra/n8n/gerar-fluxo.mjs\` e importe de novo.`,
+      content: `## Loja · E-mails\nA API da loja chama **POST /webhook/loja** com o cabeçalho \`X-Loja-Token\` e o corpo \`{ "evento": "...", "dados": { ...pedido } }\`.\n\nEventos: pedido.criado · pedido.pago · pedido.enviado · pedido.entregue · pagamento.vencido · pedido.reembolsado · nota.emitida · lead.balanco\n\nAgendados: lembrete de pagamento ${CFG.esperaLembreteHoras} h depois do pedido (só se ainda não pagou) e "como está a leitura?" ${CFG.esperaAcompanhamentoDias} dias depois da entrega.\n\nWhatsApp: os eventos com modelo aprovado também saem por WhatsApp quando o pedido tem celular.\n\n**Os modelos não são editados aqui.** A fonte é \`infra/n8n/emails/modelos.js\` (e-mail) e \`infra/whatsapp/mensagens.js\` (WhatsApp) no repositório. Depois de editar, rode \`node infra/n8n/gerar-fluxo.mjs\` e importe de novo.`,
     },
   },
 ];
@@ -161,7 +195,7 @@ const conexoes = {
   'Evento da loja': { main: [[{ node: 'Preparar', type: 'main', index: 0 }]] },
   Preparar: { main: [[{ node: 'Quando enviar', type: 'main', index: 0 }]] },
   'Quando enviar': { main: [
-    [{ node: 'Montar e-mail', type: 'main', index: 0 }],
+    [{ node: 'Montar e-mail', type: 'main', index: 0 }, { node: 'Montar WhatsApp', type: 'main', index: 0 }],
     [{ node: `Esperar ${CFG.esperaLembreteHoras} h`, type: 'main', index: 0 }],
     [{ node: `Esperar ${CFG.esperaAcompanhamentoDias} dias`, type: 'main', index: 0 }],
   ] },
@@ -169,7 +203,9 @@ const conexoes = {
   [`Esperar ${CFG.esperaLembreteHoras} h`]: { main: [[{ node: 'Consultar pedido', type: 'main', index: 0 }]] },
   'Consultar pedido': { main: [[{ node: 'Ainda aguardando?', type: 'main', index: 0 }]] },
   'Ainda aguardando?': { main: [[{ node: 'Dados do lembrete', type: 'main', index: 0 }], []] },
-  'Dados do lembrete': { main: [[{ node: 'Montar lembrete', type: 'main', index: 0 }]] },
+  'Dados do lembrete': { main: [[{ node: 'Montar lembrete', type: 'main', index: 0 }, { node: 'Montar WhatsApp do lembrete', type: 'main', index: 0 }]] },
+  'Montar WhatsApp': { main: [[{ node: 'Enviar WhatsApp', type: 'main', index: 0 }]] },
+  'Montar WhatsApp do lembrete': { main: [[{ node: 'Enviar WhatsApp do lembrete', type: 'main', index: 0 }]] },
   'Montar lembrete': { main: [[{ node: 'Enviar lembrete', type: 'main', index: 0 }]] },
   [`Esperar ${CFG.esperaAcompanhamentoDias} dias`]: { main: [[{ node: 'Montar acompanhamento', type: 'main', index: 0 }]] },
   'Montar acompanhamento': { main: [[{ node: 'Enviar acompanhamento', type: 'main', index: 0 }]] },
