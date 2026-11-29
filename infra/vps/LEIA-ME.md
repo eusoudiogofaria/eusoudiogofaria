@@ -28,7 +28,7 @@ Os segredos (senhas do banco, chave de criptografia do n8n, chave do Rails) fora
    - **Chatwoot**: abra `chat.` e crie a conta do super admin. O cadastro público fica desligado depois.
    - **n8n**: abra `n8n.` e crie o usuário dono.
    - **Easypanel**: abra `painel.` e crie o admin.
-2. **Resend** (e-mails):
+2. **Resend** (e-mails), **feito em 28/11/2026**: domínio verificado em São Paulo (sa-east-1), registros DNS criados e chave no servidor.
    - Crie a conta e adicione o domínio `eusoudiogofaria.com.br`.
    - Os registros DNS que o Resend mostrar (DKIM e o subdomínio `send`) vão na zona da Hostinger. Eu posso criá-los se me passarem os valores.
    - Cole a chave da API em `RESEND_API_KEY` no `/opt/stack/.env` e rode `docker compose up -d`.
