@@ -23,7 +23,7 @@ Abra `http://localhost:8000`. A abertura em tela preta aparece só na primeira v
 | E-mail de contato e domínio | `config.js` → `contato`; `wrangler.toml` → `SITE_URL`; links nas páginas de privacidade/trocas |
 | Licença web da fonte Braynerd (a fonte da capa) | Comprar a licença de webfont do autor (Bangkit Tri Setiadi). O arquivo atual só permite impressão. |
 | Aprovação do Diogo: foto reiluminada em fundo creme | `site/assets/img/diogo-recorte.webp` (rosto e roupa originais; só o fundo e a luz mudaram) |
-| Textos de privacidade e trocas | `site/privacidade.html`, `site/trocas.html` (rascunhos para o jurídico) |
+| Textos de privacidade, trocas e termos | `site/privacidade.html`, `site/trocas.html`, `site/termos.html` (rascunhos para o jurídico) |
 | Depoimentos reais (se houver) | Não há nenhum na página; nada foi inventado. |
 
 ## Colocar no ar
