@@ -3,7 +3,13 @@
 // Rotas
 //   POST /api/frete              { cep }                         → opções PAC/SEDEX (Melhor Envio)
 //   POST /api/checkout           { cliente, endereco }            → { pagamentoUrl } (fatura Asaas, só o livro)
-//   POST /api/webhook/asaas      eventos do Asaas (pagamento confirmado → etiqueta no Melhor Envio)
+//   POST /api/webhook/asaas      eventos do Asaas (pago → etiqueta no Melhor Envio; vencido; reembolsado)
+//   POST /api/webhook/melhorenvio eventos do Melhor Envio (postado → rastreio; entregue)
+//   GET  /api/interno/pedido/:id status do pedido para o n8n (cabeçalho X-Loja-Token)
+//
+// E-mails: a API não envia e-mail. Cada etapa vira um evento no n8n (POST N8N_WEBHOOK_URL),
+// que monta e envia os e-mails (infra/n8n). Eventos: pedido.criado, pedido.pago, pedido.enviado,
+// pedido.entregue, pagamento.vencido, pedido.reembolsado, lead.balanco.
 //
 // Frete grátis: o comprador paga só o livro; o frete mais barato é escolhido ao gerar a etiqueta.
 // O e-book é vendido só no Kindle (Amazon); esta API não vende nem entrega PDF.
@@ -11,7 +17,13 @@
 //
 // Preços e frete são SEMPRE recalculados aqui; nada que vem do navegador é usado como valor.
 
-import { soDigitos, round2, emailValido, escapar, cpfValido } from './util.js';
+import { soDigitos, round2, emailValido, cpfValido, iguaisSeguro } from './util.js';
+
+// áreas do balanço da abertura → capítulo e página do livro (mesmos dados do sumário do site)
+const AREAS = {
+  tempo: ['Minha história', 14], familia: ['Família', 40], saude: ['Saúde física', 58],
+  emocional: ['Força emocional', 74], intelectual: ['Intelectual', 84], espiritual: ['Espiritual', 96],
+};
 
 const LIVRO = {
   nome: 'Livro Além do Lucro — Diogo Faria (impresso)',
@@ -27,9 +39,11 @@ export default {
     try {
       let res;
       if (url.pathname === '/api/frete' && req.method === 'POST') res = await frete(req, env);
-      else if (url.pathname === '/api/checkout' && req.method === 'POST') res = await checkout(req, env);
+      else if (url.pathname === '/api/checkout' && req.method === 'POST') res = await checkout(req, env, ctx);
       else if (url.pathname === '/api/webhook/asaas' && req.method === 'POST') res = await webhookAsaas(req, env, ctx);
-      else if (url.pathname === '/api/lead' && req.method === 'POST') res = await lead(req, env);
+      else if (url.pathname === '/api/webhook/melhorenvio' && req.method === 'POST') res = await webhookMelhorEnvio(req, env, ctx);
+      else if (url.pathname.startsWith('/api/interno/pedido/') && req.method === 'GET') res = await pedidoInterno(req, env, url.pathname.split('/').pop());
+      else if (url.pathname === '/api/lead' && req.method === 'POST') res = await lead(req, env, ctx);
       else res = json({ erro: 'Rota não encontrada.' }, 404);
       for (const [k, v] of Object.entries(cors)) res.headers.set(k, v);
       return res;
@@ -68,7 +82,7 @@ async function frete(req, env) {
 }
 
 // ---------------------------------------------------------------- checkout
-async function checkout(req, env) {
+async function checkout(req, env, ctx) {
   const p = await req.json();
   const cli = p.cliente || {};
   const cpf = soDigitos(cli.cpf);
@@ -85,7 +99,7 @@ async function checkout(req, env) {
   const customer = await asaas(env, '/customers', {
     name: cli.nome, cpfCnpj: cpf, email: cli.email, mobilePhone: soDigitos(cli.celular),
     postalCode: end.cep, address: end.rua, addressNumber: end.numero, complement: end.complemento || undefined, province: end.bairro,
-    notificationDisabled: false,
+    notificationDisabled: true, // os e-mails ao cliente saem pelo n8n, com a identidade do livro
   });
   const venc = new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10);
   const payment = await asaas(env, '/payments', {
@@ -94,9 +108,10 @@ async function checkout(req, env) {
     callback: env.SITE_URL ? { successUrl: `${env.SITE_URL}/obrigado?pedido=${id}`, autoRedirect: true } : undefined,
   });
   await env.DB.prepare(
-    `INSERT INTO pedidos (id, formato, nome, email, cpf, celular, endereco, frete_valor, valor_livro, valor_total, asaas_customer, asaas_payment, status)
-     VALUES (?1, 'impresso', ?2, ?3, ?4, ?5, ?6, 0, ?7, ?7, ?8, ?9, 'aguardando')`
-  ).bind(id, cli.nome, cli.email, cpf, soDigitos(cli.celular), JSON.stringify(end), total, customer.id, payment.id).run();
+    `INSERT INTO pedidos (id, formato, nome, email, cpf, celular, endereco, frete_valor, valor_livro, valor_total, asaas_customer, asaas_payment, pagamento_url, vencimento, status)
+     VALUES (?1, 'impresso', ?2, ?3, ?4, ?5, ?6, 0, ?7, ?7, ?8, ?9, ?10, ?11, 'aguardando')`
+  ).bind(id, cli.nome, cli.email, cpf, soDigitos(cli.celular), JSON.stringify(end), total, customer.id, payment.id, payment.invoiceUrl, venc).run();
+  ctx.waitUntil(notificarPedido(env, 'pedido.criado', id));
   return json({ pedido: id, pagamentoUrl: payment.invoiceUrl });
 }
 
@@ -106,15 +121,53 @@ async function webhookAsaas(req, env, ctx) {
   if (req.headers.get('asaas-access-token') !== env.ASAAS_WEBHOOK_TOKEN) return json({ erro: 'não autorizado' }, 401);
   const ev = await req.json();
   const pg = ev.payment || {};
-  if (!['PAYMENT_CONFIRMED', 'PAYMENT_RECEIVED'].includes(ev.event)) return json({ ok: true });
-
+  if (!pg.externalReference) return json({ ok: true });
   const pedido = await env.DB.prepare('SELECT * FROM pedidos WHERE id = ?1').bind(pg.externalReference).first();
-  if (!pedido || pedido.status !== 'aguardando') return json({ ok: true }); // idempotente
-  await env.DB.prepare("UPDATE pedidos SET status = 'pago', pago_em = datetime('now') WHERE id = ?1").bind(pedido.id).run();
+  if (!pedido) return json({ ok: true });
 
-  // entrega fora do tempo de resposta do webhook
-  ctx.waitUntil(prepararEnvio(env, pedido));
+  // cada transição só acontece uma vez (o Asaas pode repetir o mesmo evento)
+  if (['PAYMENT_CONFIRMED', 'PAYMENT_RECEIVED'].includes(ev.event)) {
+    const r = await env.DB.prepare("UPDATE pedidos SET status = 'pago', pago_em = datetime('now') WHERE id = ?1 AND status IN ('aguardando','vencido')").bind(pedido.id).run();
+    if (r.meta.changes) ctx.waitUntil(prepararEnvio(env, pedido).finally(() => notificarPedido(env, 'pedido.pago', pedido.id)));
+  } else if (ev.event === 'PAYMENT_OVERDUE') {
+    const r = await env.DB.prepare("UPDATE pedidos SET status = 'vencido' WHERE id = ?1 AND status = 'aguardando'").bind(pedido.id).run();
+    if (r.meta.changes) ctx.waitUntil(notificarPedido(env, 'pagamento.vencido', pedido.id));
+  } else if (['PAYMENT_REFUNDED', 'PAYMENT_PARTIALLY_REFUNDED'].includes(ev.event)) {
+    const r = await env.DB.prepare("UPDATE pedidos SET status = 'reembolsado' WHERE id = ?1 AND status <> 'reembolsado'").bind(pedido.id).run();
+    if (r.meta.changes) ctx.waitUntil(notificarPedido(env, 'pedido.reembolsado', pedido.id, { valor_reembolso: Number(pg.refundedValue || pg.value) || undefined }));
+  }
   return json({ ok: true });
+}
+
+// Melhor Envio: configure em Integrações → Área Dev → seu app → Webhooks, com a URL
+// https://SEU-DOMINIO/api/webhook/melhorenvio. A assinatura (X-ME-Signature) é o HMAC-SHA256
+// do corpo com o "secret" do app, em base64.
+async function webhookMelhorEnvio(req, env, ctx) {
+  const corpo = await req.text();
+  const chave = await crypto.subtle.importKey('raw', new TextEncoder().encode(env.MELHORENVIO_WEBHOOK_SECRET || ''), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const assinatura = btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign('HMAC', chave, new TextEncoder().encode(corpo)))));
+  if (!env.MELHORENVIO_WEBHOOK_SECRET || !iguaisSeguro(assinatura, req.headers.get('x-me-signature') || '')) return json({ erro: 'não autorizado' }, 401);
+  const ev = JSON.parse(corpo);
+  const d = ev.data || {};
+  const pedido = d.id && await env.DB.prepare('SELECT * FROM pedidos WHERE me_cart_id = ?1').bind(String(d.id)).first();
+  if (!pedido) return json({ ok: true });
+  if (ev.event === 'order.posted') {
+    const codigo = d.tracking || d.self_tracking || null;
+    const r = await env.DB.prepare("UPDATE pedidos SET status = 'enviado', rastreio = COALESCE(?2, rastreio) WHERE id = ?1 AND status IN ('pago','separar')").bind(pedido.id, codigo).run();
+    if (r.meta.changes) ctx.waitUntil(notificarPedido(env, 'pedido.enviado', pedido.id));
+  } else if (ev.event === 'order.delivered') {
+    const r = await env.DB.prepare("UPDATE pedidos SET status = 'entregue', entregue_em = datetime('now') WHERE id = ?1 AND status <> 'entregue'").bind(pedido.id).run();
+    if (r.meta.changes) ctx.waitUntil(notificarPedido(env, 'pedido.entregue', pedido.id));
+  }
+  return json({ ok: true });
+}
+
+// o n8n consulta o pedido antes do lembrete de pagamento
+async function pedidoInterno(req, env, id) {
+  if (!env.N8N_TOKEN || !iguaisSeguro(req.headers.get('x-loja-token') || '', env.N8N_TOKEN)) return json({ erro: 'não autorizado' }, 401);
+  const p = await env.DB.prepare('SELECT * FROM pedidos WHERE id = ?1').bind(id).first();
+  if (!p) return json({ erro: 'pedido não encontrado' }, 404);
+  return json({ pedido: dadosPedido(p) });
 }
 
 // ---------------------------------------------------------------- impresso
@@ -142,19 +195,16 @@ async function prepararEnvio(env, pedido) {
     options: { insurance_value: pedido.valor_livro, receipt: false, own_hand: false, reverse: false, non_commercial: env.DECLARACAO_CONTEUDO === '1', tags: [{ tag: pedido.id.slice(0, 8) }] },
   });
   await env.DB.prepare("UPDATE pedidos SET status = 'separar', me_cart_id = ?2 WHERE id = ?1").bind(pedido.id, r.id || null).run();
-  await email(env, pedido.email, 'Recebemos o seu pedido de Além do Lucro', `
-    <p>Olá, ${escapar(pedido.nome.split(' ')[0])}.</p>
-    <p>Seu pagamento foi confirmado. O livro vai para <strong>${escapar(end.rua)}, ${escapar(end.numero)} — ${escapar(end.cidade)}/${escapar(end.uf)}</strong> por ${escapar(pedido.frete_nome)}.</p>
-    <p>Assim que for postado, mandamos o código de rastreio.</p>`);
-  if (env.AVISO_EMAIL) await email(env, env.AVISO_EMAIL, `Novo pedido impresso ${pedido.id.slice(0, 8)}`, `<p>${escapar(pedido.nome)} · ${escapar(end.cidade)}/${escapar(end.uf)} · ${escapar(pedido.frete_nome)}. Etiqueta no carrinho do Melhor Envio.</p>`);
 }
 
 // ---------------------------------------------------------------- lead
-async function lead(req, env) {
+async function lead(req, env, ctx) {
   const { email: e, soma, fragil } = await req.json();
   if (!emailValido(e)) return json({ erro: 'E-mail inválido.' }, 400);
   await env.DB.prepare("INSERT INTO leads (email, soma, fragil, consentimento, criado_em) VALUES (?1, ?2, ?3, 1, datetime('now')) ON CONFLICT(email) DO UPDATE SET soma = ?2, fragil = ?3")
     .bind(e.toLowerCase(), Number(soma) || null, String(fragil || '').slice(0, 20)).run();
+  const area = AREAS[fragil];
+  ctx.waitUntil(notificar(env, 'lead.balanco', { email: e.toLowerCase(), soma: Number(soma) || null, fragil_nome: area?.[0], fragil_pagina: area?.[1] }));
   return json({ ok: true });
 }
 
@@ -179,14 +229,38 @@ async function melhorEnvio(env, path, body) {
   return d;
 }
 
-async function email(env, para, assunto, html) {
-  if (!env.RESEND_API_KEY) { console.log('E-mail não enviado (RESEND_API_KEY ausente):', para, assunto); return; }
-  const r = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: { authorization: 'Bearer ' + env.RESEND_API_KEY, 'content-type': 'application/json' },
-    body: JSON.stringify({ from: env.EMAIL_REMETENTE, to: [para], subject: assunto, html: `<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5;color:#161412">${html}</div>` }),
-  });
-  if (!r.ok) console.error('Resend', await r.text());
+// ---------------------------------------------------------------- avisos ao n8n (e-mails)
+export function dadosPedido(p) {
+  let endereco = null;
+  try { endereco = p.endereco ? JSON.parse(p.endereco) : null; } catch (e) {}
+  return {
+    id: p.id, numero: p.id.slice(0, 8).toUpperCase(), status: p.status,
+    nome: p.nome, email: p.email, celular: p.celular,
+    valor_total: p.valor_total, frete_nome: p.frete_nome, endereco,
+    pagamento_url: p.pagamento_url, vencimento: p.vencimento, pago_em: p.pago_em,
+    rastreio: p.rastreio, rastreio_url: p.rastreio ? 'https://melhorrastreio.com.br/rastreio/' + encodeURIComponent(p.rastreio) : null,
+  };
+}
+
+async function notificarPedido(env, evento, id, extra = {}) {
+  const p = await env.DB.prepare('SELECT * FROM pedidos WHERE id = ?1').bind(id).first();
+  if (p) await notificar(env, evento, { ...dadosPedido(p), ...extra });
+}
+
+async function notificar(env, evento, dados) {
+  if (!env.N8N_WEBHOOK_URL || !env.N8N_TOKEN) { console.log('n8n não configurado; evento não enviado:', evento); return; }
+  for (let tentativa = 1; tentativa <= 3; tentativa++) {
+    try {
+      const r = await fetch(env.N8N_WEBHOOK_URL, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-loja-token': env.N8N_TOKEN },
+        body: JSON.stringify({ evento, dados }),
+      });
+      if (r.ok) return;
+      console.error('n8n', evento, r.status, await r.text());
+    } catch (e) { console.error('n8n', evento, e.message); }
+    await new Promise((ok) => setTimeout(ok, tentativa * 1000));
+  }
 }
 
 // ---------------------------------------------------------------- utilidades
@@ -194,6 +268,6 @@ function json(d, status = 200, headers = {}) { return new Response(JSON.stringif
 function corsHeaders(req, env) {
   const origem = req.headers.get('origin');
   const ok = origem && (origem === env.SITE_URL || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origem));
-  return ok ? { 'access-control-allow-origin': origem, 'access-control-allow-methods': 'POST, GET, OPTIONS', 'access-control-allow-headers': 'content-type', vary: 'origin' } : {};
+  return ok ? { 'access-control-allow-origin': origem, 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'content-type', vary: 'origin' } : {};
 }
 

@@ -8,3 +8,10 @@ export function cpfValido(c) {
   const dv = (n) => { let s = 0; for (let i = 0; i < n; i++) s += Number(c[i]) * (n + 1 - i); const r = (s * 10) % 11; return r === 10 ? 0 : r; };
   return dv(9) === Number(c[9]) && dv(10) === Number(c[10]);
 }
+// compara segredos sem vazar o tamanho do prefixo igual pelo tempo de resposta
+export function iguaisSeguro(a, b) {
+  a = String(a); b = String(b);
+  let d = a.length ^ b.length;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) d |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  return d === 0;
+}

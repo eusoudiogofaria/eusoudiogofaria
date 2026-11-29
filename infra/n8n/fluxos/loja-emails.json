@@ -1,0 +1,569 @@
+{
+  "id": "lojaEmails000001",
+  "name": "Loja · E-mails",
+  "active": false,
+  "nodes": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Evento da loja",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "5b0f3c1e-7a42-4d6b-9e5f-2c8a1d4e6f01",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "loja",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "lojaTokenApi0001",
+          "name": "Loja · token da API"
+        }
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Preparar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Recebe { evento, dados } da API e decide o que sai agora e o que fica agendado.\nconst corpo = $json.body || $json;\nconst evento = String(corpo.evento || '');\nconst dados = corpo.dados || {};\nif (!evento) throw new Error('Evento ausente');\nconst saida = [{ json: { quando: 'agora', evento, dados } }];\nif (evento === 'pedido.pago') saida.push({ json: { quando: 'agora', evento: 'equipe.novo_pedido', dados } });\nif (evento === 'pedido.criado') saida.push({ json: { quando: 'lembrete', evento: 'pagamento.lembrete', dados } });\nif (evento === 'pedido.entregue') saida.push({ json: { quando: 'acompanhamento', evento: 'leitura.acompanhamento', dados } });\nreturn saida;"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "name": "Quando enviar",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        480,
+        300
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.quando }}",
+                    "rightValue": "agora",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "agora"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.quando }}",
+                    "rightValue": "lembrete",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "lembrete"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.quando }}",
+                    "rightValue": "acompanhamento",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "acompanhamento"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "name": "Montar e-mail",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        760,
+        120
+      ],
+      "parameters": {
+        "jsCode": "// Modelos de e-mail: cópia de infra/n8n/emails/modelos.js (gerada por gerar-fluxo.mjs). Edite lá e gere de novo.\n// Modelos dos e-mails da loja \"Além do Lucro\".\n//\n// Este arquivo é a fonte: o gerador (`gerar-fluxo.mjs`) copia o código para o nó\n// \"Montar e-mail\" do n8n, e `previa.mjs` gera as prévias em `previas/`.\n// Sem dependências: roda igual no Node e no nó Code do n8n.\n//\n// montarEmail(evento, dados) → { para, assunto, html, texto, tags } | null\n//\n// Eventos (enviados pela API da loja ao webhook do n8n):\n//   pedido.criado        pedido feito, aguardando pagamento (com o link da fatura)\n//   pagamento.lembrete   o pagamento ainda não caiu (o n8n manda ~20 h depois do pedido)\n//   pedido.pago          pagamento confirmado\n//   equipe.novo_pedido   aviso interno para a equipe separar o livro\n//   pedido.enviado       postado nos Correios, com o código de rastreio\n//   pedido.entregue      entregue\n//   leitura.acompanhamento  10 dias depois da entrega: como está a leitura\n//   pagamento.vencido    a fatura venceu sem pagamento\n//   pedido.reembolsado   o valor foi devolvido\n//   nota.emitida         nota fiscal (NF-e) com o PDF e o XML\n//   lead.balanco         quem fez o balanço da abertura e deixou o e-mail\n\nconst MARCA = {\n  site: 'https://www.eusoudiogofaria.com.br',\n  contato: 'contato@eusoudiogofaria.com.br',\n  preto: '#050505',\n  tinta: '#161412',\n  creme: '#F2ECE2',\n  papel: '#FAF7F1',\n  bronze: '#C98A50',\n  bronzeEscuro: '#8A5A2E',\n  cinza: '#6B645B',\n  linha: '#DDD3C4',\n};\nconst IMG = {\n  monograma: MARCA.site + '/assets/icones/icone-192.png',\n  capa: MARCA.site + '/assets/img/capa-700.jpg',\n};\nconst FONTE_TITULO = \"Anton, Impact, 'Arial Narrow Bold', 'Helvetica Neue', Arial, sans-serif\";\nconst FONTE_TEXTO = \"'Instrument Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif\";\n\nconst esc = (s) => String(s ?? '').replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst brl = (v) => 'R$ ' + Number(v || 0).toFixed(2).replace('.', ',').replace(/\\B(?=(\\d{3})+(?!\\d))/g, '.');\nconst primeiroNome = (n) => String(n || '').trim().split(/\\s+/)[0] || 'leitor';\nconst numero = (p) => String(p.numero || p.id || '').slice(0, 8).toUpperCase();\nconst dataBR = (iso) => { if (!iso) return ''; const [a, m, d] = String(iso).slice(0, 10).split('-'); return `${d}/${m}/${a}`; };\nconst rastreioUrl = (p) => p.rastreio_url || (p.rastreio ? 'https://melhorrastreio.com.br/rastreio/' + encodeURIComponent(p.rastreio) : '');\nconst enderecoLinha = (e) => e ? `${e.rua}, ${e.numero}${e.complemento ? ' — ' + e.complemento : ''} · ${e.bairro ? e.bairro + ' · ' : ''}${e.cidade}/${e.uf} · CEP ${String(e.cep || '').replace(/(\\d{5})(\\d{3})/, '$1-$2')}` : '';\n\n// ------------------------------------------------------------------ blocos\nfunction paragrafo(t) {\n  return `<p style=\"margin:0 0 16px;font-family:${FONTE_TEXTO};font-size:16px;line-height:1.6;color:${MARCA.tinta};\">${t}</p>`;\n}\nfunction botao(rotulo, href) {\n  return `<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"margin:8px 0 24px;\"><tr><td bgcolor=\"${MARCA.bronze}\" style=\"border-radius:2px;\">\n  <a href=\"${esc(href)}\" target=\"_blank\" style=\"display:inline-block;padding:16px 28px;font-family:${FONTE_TEXTO};font-size:15px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:${MARCA.preto};text-decoration:none;\">${esc(rotulo)}&nbsp;&rarr;</a>\n  </td></tr></table>`;\n}\nfunction rotulo(t) {\n  return `<p style=\"margin:0 0 8px;font-family:${FONTE_TEXTO};font-size:12px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;color:${MARCA.bronzeEscuro};\">${t}</p>`;\n}\n// as etapas do pedido: Reservado · Pago · A caminho · Entregue\nfunction etapas(atual) {\n  const nomes = ['Reservado', 'Pago', 'A caminho', 'Entregue'];\n  const cel = nomes.map((n, i) => {\n    const feito = i <= atual;\n    const cor = feito ? MARCA.bronzeEscuro : '#B5AC9F';\n    return `<td width=\"25%\" valign=\"top\" style=\"padding:0 4px;\">\n      <div style=\"height:4px;background:${feito ? MARCA.bronze : MARCA.linha};font-size:0;line-height:0;\">&nbsp;</div>\n      <p class=\"etapa\" style=\"margin:8px 0 0;font-family:${FONTE_TEXTO};font-size:12px;font-weight:${i === atual ? 700 : 500};letter-spacing:1px;text-transform:uppercase;color:${cor};\">${n}</p></td>`;\n  }).join('');\n  return `<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"margin:0 0 28px;\"><tr>${cel}</tr></table>`;\n}\n// quadro com o resumo do pedido\nfunction resumo(p, extras = []) {\n  const linhas = [\n    ['Pedido', '#' + numero(p)],\n    ['Livro', 'Além do Lucro — impresso, 108 páginas'],\n    ['Frete', 'Grátis para todo o Brasil'],\n    ['Total', brl(p.valor_total)],\n    ...extras,\n  ];\n  if (p.endereco) linhas.push(['Entrega', enderecoLinha(p.endereco)]);\n  const tr = linhas.map(([k, v], i) => `<tr>\n    <td valign=\"top\" style=\"padding:12px 0;${i ? `border-top:1px solid ${MARCA.linha};` : ''}width:96px;font-family:${FONTE_TEXTO};font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:${MARCA.cinza};\">${k}</td>\n    <td valign=\"top\" style=\"padding:12px 0;${i ? `border-top:1px solid ${MARCA.linha};` : ''}font-family:${FONTE_TEXTO};font-size:15px;line-height:1.5;color:${MARCA.tinta};\">${esc(v)}</td></tr>`).join('');\n  return `<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"margin:8px 0 28px;border-top:2px solid ${MARCA.tinta};border-bottom:2px solid ${MARCA.tinta};\">${tr}</table>`;\n}\n// o livro ao lado de uma frase\nfunction comCapa(textoHtml) {\n  return `<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"margin:0 0 28px;\"><tr>\n    <td width=\"120\" valign=\"top\" style=\"padding-right:20px;\"><img src=\"${IMG.capa}\" width=\"120\" alt=\"Capa do livro Além do Lucro\" style=\"display:block;width:120px;height:auto;border:0;box-shadow:0 8px 20px rgba(0,0,0,.25);\"></td>\n    <td valign=\"middle\">${textoHtml}</td></tr></table>`;\n}\nfunction citacao(frase, fonte) {\n  return `<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"margin:8px 0 28px;\"><tr>\n    <td style=\"border-left:3px solid ${MARCA.bronze};padding:4px 0 4px 18px;\">\n      <p style=\"margin:0;font-family:${FONTE_TITULO};font-size:24px;line-height:1.2;text-transform:uppercase;color:${MARCA.tinta};\">${frase}</p>\n      ${fonte ? `<p style=\"margin:8px 0 0;font-family:${FONTE_TEXTO};font-size:13px;color:${MARCA.cinza};\">${fonte}</p>` : ''}\n    </td></tr></table>`;\n}\n\n// ------------------------------------------------------------------ moldura\nfunction moldura({ previa, chapeu, titulo, corpo, rodapeExtra = '' }) {\n  return `<!doctype html>\n<html lang=\"pt-BR\" xmlns=\"http://www.w3.org/1999/xhtml\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<meta name=\"x-apple-disable-message-reformatting\">\n<meta name=\"color-scheme\" content=\"light only\">\n<meta name=\"supported-color-schemes\" content=\"light\">\n<title>${esc(titulo.replace(/<[^>]+>/g, ' '))}</title>\n<link href=\"https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Sans:wght@400;500;700&display=swap\" rel=\"stylesheet\">\n<style>\n  body{margin:0;padding:0;background:${MARCA.creme};-webkit-text-size-adjust:100%;}\n  a{color:${MARCA.bronzeEscuro};}\n  @media (max-width:620px){\n    .casca{width:100%!important;}\n    .pad{padding-left:24px!important;padding-right:24px!important;}\n    .titulo{font-size:40px!important;}\n    .etapa{font-size:10px!important;letter-spacing:.5px!important;}\n  }\n</style>\n</head>\n<body style=\"margin:0;padding:0;background:${MARCA.creme};\">\n<div style=\"display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;\">${esc(previa)}&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;</div>\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" bgcolor=\"${MARCA.creme}\" style=\"background:${MARCA.creme};\">\n<tr><td align=\"center\" style=\"padding:24px 12px 40px;\">\n  <table role=\"presentation\" class=\"casca\" width=\"600\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:600px;max-width:600px;\">\n    <!-- topo -->\n    <tr><td bgcolor=\"${MARCA.preto}\" class=\"pad\" style=\"background:${MARCA.preto};padding:24px 40px;\">\n      <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\"><tr>\n        <td valign=\"middle\"><a href=\"${MARCA.site}\" target=\"_blank\"><img src=\"${IMG.monograma}\" width=\"40\" height=\"40\" alt=\"DF\" style=\"display:block;border:0;\"></a></td>\n        <td valign=\"middle\" align=\"right\" style=\"font-family:${FONTE_TEXTO};font-size:11px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:${MARCA.bronze};\">Além do Lucro</td>\n      </tr></table>\n    </td></tr>\n    <!-- título -->\n    <tr><td bgcolor=\"${MARCA.preto}\" class=\"pad\" style=\"background:${MARCA.preto};padding:24px 40px 44px;\">\n      <p style=\"margin:0 0 12px;font-family:${FONTE_TEXTO};font-size:12px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:${MARCA.bronze};\">${chapeu}</p>\n      <h1 class=\"titulo\" style=\"margin:0;font-family:${FONTE_TITULO};font-weight:400;font-size:52px;line-height:1.02;text-transform:uppercase;color:${MARCA.creme};\">${titulo}</h1>\n    </td></tr>\n    <tr><td style=\"height:4px;background:${MARCA.bronze};font-size:0;line-height:0;\">&nbsp;</td></tr>\n    <!-- corpo -->\n    <tr><td bgcolor=\"${MARCA.papel}\" class=\"pad\" style=\"background:${MARCA.papel};padding:40px 40px 16px;\">\n      ${corpo}\n      <p style=\"margin:8px 0 32px;font-family:${FONTE_TEXTO};font-size:16px;line-height:1.6;color:${MARCA.tinta};\">Um abraço,<br><strong>Diogo Faria</strong></p>\n    </td></tr>\n    <!-- rodapé -->\n    <tr><td bgcolor=\"${MARCA.preto}\" class=\"pad\" style=\"background:${MARCA.preto};padding:28px 40px;\">\n      <p style=\"margin:0 0 10px;font-family:${FONTE_TEXTO};font-size:13px;line-height:1.6;color:#B9B0A3;\">Dúvidas? É só responder este e-mail ou escrever para <a href=\"mailto:${MARCA.contato}\" style=\"color:${MARCA.bronze};\">${MARCA.contato}</a>.</p>\n      ${rodapeExtra}\n      <p style=\"margin:0;font-family:${FONTE_TEXTO};font-size:12px;line-height:1.6;color:#7D766C;\">\n        <a href=\"${MARCA.site}\" style=\"color:#7D766C;\">eusoudiogofaria.com.br</a> &nbsp;·&nbsp;\n        <a href=\"${MARCA.site}/privacidade\" style=\"color:#7D766C;\">Privacidade</a> &nbsp;·&nbsp;\n        <a href=\"${MARCA.site}/trocas\" style=\"color:#7D766C;\">Trocas e devoluções</a><br>\n        Rio de Janeiro · Pagamentos processados pela Adapt Service.\n      </p>\n    </td></tr>\n  </table>\n</td></tr>\n</table>\n</body>\n</html>`;\n}\n\n// texto simples (versão sem HTML, melhora a entrega e a leitura em relógios etc.)\nfunction textoSimples(linhas) {\n  return [...linhas, '', 'Um abraço,', 'Diogo Faria', '', `Dúvidas: ${MARCA.contato}`, MARCA.site].join('\\n');\n}\n\n// ------------------------------------------------------------------ modelos\nconst MODELOS = {\n  'pedido.criado'(p) {\n    const nome = primeiroNome(p.nome);\n    return {\n      assunto: `Seu exemplar está reservado, ${nome}`,\n      previa: `Pedido #${numero(p)} · falta só o pagamento. Pix, cartão ou boleto.`,\n      chapeu: `Pedido #${numero(p)}`,\n      titulo: 'Seu exemplar<br>está reservado.',\n      corpo: etapas(0)\n        + paragrafo(`Olá, ${esc(nome)}. Recebemos o seu pedido de <strong>Além do Lucro</strong>. Falta só o pagamento: Pix, cartão ou boleto, na página segura da fatura.`)\n        + (p.pagamento_url ? botao('Pagar agora', p.pagamento_url) : '')\n        + (p.vencimento ? paragrafo(`<span style=\"color:${MARCA.cinza};font-size:14px;\">O link vale até <strong>${dataBR(p.vencimento)}</strong>. Pelo Pix a confirmação sai na hora.</span>`) : '')\n        + resumo(p),\n      texto: [`Olá, ${nome}. Recebemos o seu pedido #${numero(p)} de Além do Lucro (impresso, frete grátis).`, `Total: ${brl(p.valor_total)}.`, p.pagamento_url ? `Pague aqui (Pix, cartão ou boleto): ${p.pagamento_url}` : '', p.vencimento ? `O link vale até ${dataBR(p.vencimento)}.` : ''],\n    };\n  },\n\n  'pagamento.lembrete'(p) {\n    const nome = primeiroNome(p.nome);\n    return {\n      assunto: `${nome}, seu livro ainda está separado`,\n      previa: 'O pagamento ainda não apareceu por aqui. O link continua valendo.',\n      chapeu: `Pedido #${numero(p)}`,\n      titulo: 'Ainda está<br>separado para você.',\n      corpo: comCapa(paragrafo(`Olá, ${esc(nome)}. O pagamento do seu exemplar ainda não apareceu por aqui. Se foi só a correria do dia, o link continua valendo${p.vencimento ? ` até <strong>${dataBR(p.vencimento)}</strong>` : ''}.`)\n          + paragrafo('Se já pagou, pode ignorar esta mensagem: às vezes o boleto leva até 3 dias úteis para compensar.'))\n        + (p.pagamento_url ? botao('Concluir o pagamento', p.pagamento_url) : '')\n        + citacao('Lucro não é destino.<br>É consequência.', 'Além do Lucro'),\n      texto: [`Olá, ${nome}. O pagamento do pedido #${numero(p)} ainda não apareceu.`, p.pagamento_url ? `O link continua valendo: ${p.pagamento_url}` : '', 'Se já pagou, ignore esta mensagem (boleto pode levar até 3 dias úteis).'],\n    };\n  },\n\n  'pedido.pago'(p) {\n    const nome = primeiroNome(p.nome);\n    return {\n      assunto: `Pagamento confirmado · pedido #${numero(p)}`,\n      previa: 'Está pago. Agora o livro vai para a embalagem, e o rastreio chega por e-mail.',\n      chapeu: 'Pagamento confirmado',\n      titulo: 'Está pago.<br>Agora é com a gente.',\n      corpo: etapas(1)\n        + comCapa(paragrafo(`Obrigado, ${esc(nome)}. Seu pagamento foi confirmado e o seu exemplar de <strong>Além do Lucro</strong> já está sendo preparado.`)\n          + paragrafo('Assim que ele for postado nos Correios, você recebe aqui o código de rastreio.'))\n        + resumo(p, p.pago_em ? [['Pago em', dataBR(p.pago_em)]] : []),\n      texto: [`Obrigado, ${nome}. O pagamento do pedido #${numero(p)} foi confirmado (${brl(p.valor_total)}).`, `Entrega: ${enderecoLinha(p.endereco)}.`, 'Quando o livro for postado, mandamos o código de rastreio.'],\n    };\n  },\n\n  'equipe.novo_pedido'(p, cfg) {\n    if (!cfg.equipe) return null;\n    return {\n      para: cfg.equipe,\n      assunto: `[Loja] Novo pedido pago #${numero(p)} · ${p.endereco ? p.endereco.cidade + '/' + p.endereco.uf : ''}`,\n      previa: `${p.nome} · ${brl(p.valor_total)}`,\n      chapeu: 'Aviso interno',\n      titulo: 'Novo pedido<br>para separar.',\n      corpo: paragrafo(`<strong>${esc(p.nome)}</strong> · ${esc(p.email)}${p.celular ? ' · ' + esc(p.celular) : ''}`)\n        + resumo(p, p.frete_nome ? [['Serviço', p.frete_nome]] : [])\n        + paragrafo('A etiqueta está no carrinho do Melhor Envio. Confira os dados e compre a etiqueta no painel.')\n        + botao('Abrir o Melhor Envio', 'https://melhorenvio.com.br/painel/carrinho'),\n      texto: [`Novo pedido pago #${numero(p)}`, `${p.nome} · ${p.email} · ${p.celular || ''}`, `Entrega: ${enderecoLinha(p.endereco)}`, 'Etiqueta no carrinho do Melhor Envio.'],\n      tags: [{ name: 'tipo', value: 'interno' }],\n    };\n  },\n\n  'pedido.enviado'(p) {\n    const nome = primeiroNome(p.nome);\n    const url = rastreioUrl(p);\n    return {\n      assunto: `Seu livro saiu para entrega · rastreio ${p.rastreio || ''}`.trim(),\n      previa: `Postado nos Correios${p.frete_nome ? ' por ' + p.frete_nome : ''}. Acompanhe pelo código ${p.rastreio || ''}.`,\n      chapeu: `Pedido #${numero(p)}`,\n      titulo: 'Seu livro<br>está a caminho.',\n      corpo: etapas(2)\n        + paragrafo(`${esc(nome)}, o seu exemplar foi postado${p.frete_nome ? ` por <strong>${esc(p.frete_nome)}</strong>` : ' nos Correios'}.`)\n        + (p.rastreio ? `${rotulo('Código de rastreio')}<p style=\"margin:0 0 20px;font-family:${FONTE_TITULO};font-size:30px;letter-spacing:2px;color:${MARCA.tinta};\">${esc(p.rastreio)}</p>` : '')\n        + (url ? botao('Acompanhar a entrega', url) : '')\n        + paragrafo(`<span style=\"color:${MARCA.cinza};font-size:14px;\">O código pode levar algumas horas para aparecer no sistema dos Correios.</span>`)\n        + (p.endereco ? resumo(p) : ''),\n      texto: [`${nome}, seu livro foi postado${p.frete_nome ? ' por ' + p.frete_nome : ''}.`, p.rastreio ? `Rastreio: ${p.rastreio}` : '', url ? `Acompanhe: ${url}` : ''],\n    };\n  },\n\n  'pedido.entregue'(p) {\n    const nome = primeiroNome(p.nome);\n    return {\n      assunto: 'Chegou. Agora é a sua vez.',\n      previa: 'O livro foi entregue. Uma sugestão para começar a leitura.',\n      chapeu: 'Entregue',\n      titulo: 'Chegou.<br>Agora é a<br>sua vez.',\n      corpo: etapas(3)\n        + paragrafo(`${esc(nome)}, os Correios confirmaram a entrega do seu exemplar de <strong>Além do Lucro</strong>.`)\n        + paragrafo('Uma sugestão: antes de começar, faça o balanço da abertura do site. Ele mostra qual área da sua vida está pedindo atenção, e o sumário indica em que página começa esse capítulo.')\n        + botao('Fazer o meu balanço', MARCA.site + '/?balanco=1')\n        + paragrafo(`<span style=\"color:${MARCA.cinza};font-size:14px;\">Se algo chegou diferente do esperado, responda este e-mail. As regras de troca estão em <a href=\"${MARCA.site}/trocas\">eusoudiogofaria.com.br/trocas</a>.</span>`),\n      texto: [`${nome}, o seu exemplar de Além do Lucro foi entregue.`, `Sugestão: faça o balanço do site antes de começar: ${MARCA.site}/?balanco=1`, `Algum problema? Responda este e-mail. Trocas: ${MARCA.site}/trocas`],\n    };\n  },\n\n  'leitura.acompanhamento'(p) {\n    const nome = primeiroNome(p.nome);\n    return {\n      assunto: `${nome}, como está a leitura?`,\n      previa: 'Uma pergunta só, e eu leio as respostas.',\n      chapeu: 'Depois da entrega',\n      titulo: 'Como está<br>a leitura?',\n      corpo: paragrafo(`Olá, ${esc(nome)}. Já faz alguns dias que o livro chegou, e eu queria saber uma coisa só:`)\n        + citacao('Qual página fez você parar e pensar?', '')\n        + paragrafo('Responda este e-mail com a página e o que ela mexeu em você. Eu leio as respostas.')\n        + paragrafo(`Se o livro fez sentido para você, pense em alguém que precisa dele agora. O link é <a href=\"${MARCA.site}\">eusoudiogofaria.com.br</a>.`),\n      texto: [`Olá, ${nome}. Já faz alguns dias que o livro chegou.`, 'Qual página fez você parar e pensar? Responda este e-mail, eu leio as respostas.', `Se fez sentido, indique para alguém: ${MARCA.site}`],\n      tags: [{ name: 'tipo', value: 'relacionamento' }],\n    };\n  },\n\n  'pagamento.vencido'(p) {\n    const nome = primeiroNome(p.nome);\n    return {\n      assunto: 'O link do seu pedido venceu',\n      previa: 'Sem problema: dá para fazer um pedido novo em um minuto.',\n      chapeu: `Pedido #${numero(p)}`,\n      titulo: 'O link<br>venceu.',\n      corpo: paragrafo(`Olá, ${esc(nome)}. O prazo para pagar o pedido #${numero(p)} acabou e ele foi cancelado. Nenhum valor foi cobrado.`)\n        + paragrafo('Se ainda quiser o livro, é só fazer um pedido novo. O frete continua grátis.')\n        + botao('Fazer um novo pedido', MARCA.site + '/#oferta'),\n      texto: [`Olá, ${nome}. O prazo para pagar o pedido #${numero(p)} acabou e ele foi cancelado. Nada foi cobrado.`, `Para pedir de novo: ${MARCA.site}/#oferta`],\n    };\n  },\n\n  'pedido.reembolsado'(p) {\n    const nome = primeiroNome(p.nome);\n    return {\n      assunto: `Reembolso feito · pedido #${numero(p)}`,\n      previa: `Devolvemos ${brl(p.valor_reembolso || p.valor_total)}. Veja quando o valor aparece.`,\n      chapeu: `Pedido #${numero(p)}`,\n      titulo: 'Reembolso<br>feito.',\n      corpo: paragrafo(`Olá, ${esc(nome)}. Fizemos o reembolso de <strong>${brl(p.valor_reembolso || p.valor_total)}</strong> referente ao pedido #${numero(p)}.`)\n        + paragrafo('No Pix, o valor volta para a conta de origem em instantes. No cartão, o estorno aparece na fatura em até duas faturas, conforme o banco emissor.')\n        + paragrafo('Se ficou alguma dúvida, responda este e-mail.'),\n      texto: [`Olá, ${nome}. Fizemos o reembolso de ${brl(p.valor_reembolso || p.valor_total)} do pedido #${numero(p)}.`, 'Pix: volta em instantes. Cartão: aparece em até duas faturas.'],\n    };\n  },\n\n  'nota.emitida'(p) {\n    const nome = primeiroNome(p.nome);\n    const n = p.nota || {};\n    return {\n      assunto: `Nota fiscal do pedido #${numero(p)}`,\n      previa: `NF-e ${n.numero || ''} emitida. PDF e XML em anexo.`,\n      chapeu: `Pedido #${numero(p)}`,\n      titulo: 'Sua nota<br>fiscal.',\n      corpo: paragrafo(`Olá, ${esc(nome)}. A nota fiscal da sua compra foi emitida${n.numero ? ` (NF-e nº <strong>${esc(n.numero)}</strong>)` : ''}. O PDF (DANFE) e o XML seguem em anexo.`)\n        + (n.chave ? `${rotulo('Chave de acesso')}<p style=\"margin:0 0 20px;font-family:'Courier New',monospace;font-size:14px;letter-spacing:1px;word-break:break-all;color:${MARCA.tinta};\">${esc(n.chave.replace(/(\\d{4})(?=\\d)/g, '$1 '))}</p>` : '')\n        + (n.pdf_url ? botao('Ver a nota', n.pdf_url) : '')\n        + resumo(p),\n      texto: [`Olá, ${nome}. A nota fiscal do pedido #${numero(p)} foi emitida${n.numero ? ' (NF-e ' + n.numero + ')' : ''}.`, n.chave ? `Chave: ${n.chave}` : '', n.pdf_url ? `PDF: ${n.pdf_url}` : ''],\n      // o n8n baixa os arquivos destes endereços e envia como anexo\n      anexos: [n.pdf_url && { url: n.pdf_url, nome: `nfe-${n.numero || numero(p)}.pdf` }, n.xml_url && { url: n.xml_url, nome: `nfe-${n.numero || numero(p)}.xml` }].filter(Boolean),\n    };\n  },\n\n  'lead.balanco'(l) {\n    const area = l.fragil_nome || '';\n    return {\n      assunto: 'O seu balanço, como prometido',\n      previa: area ? `A conta mais frágil foi: ${area}.` : 'O resultado do seu balanço.',\n      chapeu: 'Seu balanço',\n      titulo: 'Sua vida é o seu<br>maior negócio.',\n      corpo: paragrafo('Obrigado por responder ao balanço do início do site. Poucas pessoas param para fazer essas contas.')\n        + (area ? `${rotulo('A conta mais frágil')}<p style=\"margin:0 0 20px;font-family:${FONTE_TITULO};font-size:34px;line-height:1.1;text-transform:uppercase;color:${MARCA.tinta};\">${esc(area)}</p>`\n          + (l.fragil_pagina ? paragrafo(`No livro, esse capítulo começa na <strong>página ${esc(l.fragil_pagina)}</strong>.`) : '') : '')\n        + comCapa(paragrafo('<strong>Além do Lucro</strong> é sobre essas contas: família, saúde, força emocional, intelecto e fé. Porque lucro não é destino. É consequência.'))\n        + botao('Conhecer o livro', MARCA.site + '/#oferta'),\n      rodapeExtra: `<p style=\"margin:0 0 10px;font-family:${FONTE_TEXTO};font-size:12px;line-height:1.6;color:#7D766C;\">Você recebeu este e-mail porque deixou o seu endereço no balanço do site. Não quer mais receber? Responda com “sair”.</p>`,\n      texto: ['Obrigado por responder ao balanço do site.', area ? `A conta mais frágil foi: ${area}.` : '', l.fragil_pagina ? `No livro, esse capítulo começa na página ${l.fragil_pagina}.` : '', `Conheça o livro: ${MARCA.site}/#oferta`, '', 'Não quer mais receber? Responda com \"sair\".'],\n      tags: [{ name: 'tipo', value: 'lead' }],\n    };\n  },\n};\n\nfunction montarEmail(evento, dados, cfg = {}) {\n  const fn = MODELOS[evento];\n  if (!fn) return null;\n  const d = dados || {};\n  const m = fn(d, cfg);\n  if (!m) return null;\n  return {\n    para: m.para || d.email,\n    assunto: m.assunto,\n    html: moldura(m),\n    texto: textoSimples(m.texto.filter(Boolean)),\n    tags: [{ name: 'evento', value: evento.replace(/\\./g, '_') }, ...(m.tags || [])],\n    anexos: m.anexos || [],\n  };\n}\n\n\nconst CFG = {\"equipe\":\"contato@eusoudiogofaria.com.br\"};\nconst saida = [];\nfor (const item of $input.all()) {\n  const { evento, dados } = item.json;\n  const m = montarEmail(evento, dados, CFG);\n  if (!m || !m.para) continue;\n  const chave = [evento, dados.id || dados.email || '', m.para].join(':');\n  saida.push({ json: {\n    idempotencia: chave.slice(0, 256),\n    email: {\n      from: \"Diogo Faria <contato@eusoudiogofaria.com.br>\",\n      reply_to: \"contato@eusoudiogofaria.com.br\",\n      to: [m.para],\n      subject: m.assunto,\n      html: m.html,\n      text: m.texto,\n      tags: m.tags,\n      ...(m.anexos.length ? { attachments: m.anexos.map((a) => ({ filename: a.nome, path: a.url })) } : {}),\n    },\n  } });\n}\nreturn saida;"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "name": "Enviar pelo Resend",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1000,
+        120
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.resend.com/emails",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ $json.idempotencia }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.email) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 2,
+              "batchInterval": 1100
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "resendApiKey0001",
+          "name": "Resend"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "name": "Esperar 20 h",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        760,
+        320
+      ],
+      "webhookId": "5b0f3c1e-7a42-4d6b-9e5f-2c8a1d4e6f02",
+      "parameters": {
+        "amount": 20,
+        "unit": "hours"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000007",
+      "name": "Consultar pedido",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1000,
+        320
+      ],
+      "parameters": {
+        "url": "=https://www.eusoudiogofaria.com.br/api/interno/pedido/{{ $json.dados.id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "lojaTokenApi0001",
+          "name": "Loja · token da API"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000008",
+      "name": "Ainda aguardando?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1240,
+        320
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.pedido.status }}",
+              "rightValue": "aguardando",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000009",
+      "name": "Dados do lembrete",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1480,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Usa os dados atuais do pedido (vindos da API) para montar o lembrete.\nconst p = $json.pedido || {};\nreturn { json: { evento: 'pagamento.lembrete', dados: p } };",
+        "mode": "runOnceForEachItem"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000010",
+      "name": "Montar lembrete",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1720,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Modelos de e-mail: cópia de infra/n8n/emails/modelos.js (gerada por gerar-fluxo.mjs). Edite lá e gere de novo.\n// Modelos dos e-mails da loja \"Além do Lucro\".\n//\n// Este arquivo é a fonte: o gerador (`gerar-fluxo.mjs`) copia o código para o nó\n// \"Montar e-mail\" do n8n, e `previa.mjs` gera as prévias em `previas/`.\n// Sem dependências: roda igual no Node e no nó Code do n8n.\n//\n// montarEmail(evento, dados) → { para, assunto, html, texto, tags } | null\n//\n// Eventos (enviados pela API da loja ao webhook do n8n):\n//   pedido.criado        pedido feito, aguardando pagamento (com o link da fatura)\n//   pagamento.lembrete   o pagamento ainda não caiu (o n8n manda ~20 h depois do pedido)\n//   pedido.pago          pagamento confirmado\n//   equipe.novo_pedido   aviso interno para a equipe separar o livro\n//   pedido.enviado       postado nos Correios, com o código de rastreio\n//   pedido.entregue      entregue\n//   leitura.acompanhamento  10 dias depois da entrega: como está a leitura\n//   pagamento.vencido    a fatura venceu sem pagamento\n//   pedido.reembolsado   o valor foi devolvido\n//   nota.emitida         nota fiscal (NF-e) com o PDF e o XML\n//   lead.balanco         quem fez o balanço da abertura e deixou o e-mail\n\nconst MARCA = {\n  site: 'https://www.eusoudiogofaria.com.br',\n  contato: 'contato@eusoudiogofaria.com.br',\n  preto: '#050505',\n  tinta: '#161412',\n  creme: '#F2ECE2',\n  papel: '#FAF7F1',\n  bronze: '#C98A50',\n  bronzeEscuro: '#8A5A2E',\n  cinza: '#6B645B',\n  linha: '#DDD3C4',\n};\nconst IMG = {\n  monograma: MARCA.site + '/assets/icones/icone-192.png',\n  capa: MARCA.site + '/assets/img/capa-700.jpg',\n};\nconst FONTE_TITULO = \"Anton, Impact, 'Arial Narrow Bold', 'Helvetica Neue', Arial, sans-serif\";\nconst FONTE_TEXTO = \"'Instrument Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif\";\n\nconst esc = (s) => String(s ?? '').replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst brl = (v) => 'R$ ' + Number(v || 0).toFixed(2).replace('.', ',').replace(/\\B(?=(\\d{3})+(?!\\d))/g, '.');\nconst primeiroNome = (n) => String(n || '').trim().split(/\\s+/)[0] || 'leitor';\nconst numero = (p) => String(p.numero || p.id || '').slice(0, 8).toUpperCase();\nconst dataBR = (iso) => { if (!iso) return ''; const [a, m, d] = String(iso).slice(0, 10).split('-'); return `${d}/${m}/${a}`; };\nconst rastreioUrl = (p) => p.rastreio_url || (p.rastreio ? 'https://melhorrastreio.com.br/rastreio/' + encodeURIComponent(p.rastreio) : '');\nconst enderecoLinha = (e) => e ? `${e.rua}, ${e.numero}${e.complemento ? ' — ' + e.complemento : ''} · ${e.bairro ? e.bairro + ' · ' : ''}${e.cidade}/${e.uf} · CEP ${String(e.cep || '').replace(/(\\d{5})(\\d{3})/, '$1-$2')}` : '';\n\n// ------------------------------------------------------------------ blocos\nfunction paragrafo(t) {\n  return `<p style=\"margin:0 0 16px;font-family:${FONTE_TEXTO};font-size:16px;line-height:1.6;color:${MARCA.tinta};\">${t}</p>`;\n}\nfunction botao(rotulo, href) {\n  return `<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"margin:8px 0 24px;\"><tr><td bgcolor=\"${MARCA.bronze}\" style=\"border-radius:2px;\">\n  <a href=\"${esc(href)}\" target=\"_blank\" style=\"display:inline-block;padding:16px 28px;font-family:${FONTE_TEXTO};font-size:15px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:${MARCA.preto};text-decoration:none;\">${esc(rotulo)}&nbsp;&rarr;</a>\n  </td></tr></table>`;\n}\nfunction rotulo(t) {\n  return `<p style=\"margin:0 0 8px;font-family:${FONTE_TEXTO};font-size:12px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;color:${MARCA.bronzeEscuro};\">${t}</p>`;\n}\n// as etapas do pedido: Reservado · Pago · A caminho · Entregue\nfunction etapas(atual) {\n  const nomes = ['Reservado', 'Pago', 'A caminho', 'Entregue'];\n  const cel = nomes.map((n, i) => {\n    const feito = i <= atual;\n    const cor = feito ? MARCA.bronzeEscuro : '#B5AC9F';\n    return `<td width=\"25%\" valign=\"top\" style=\"padding:0 4px;\">\n      <div style=\"height:4px;background:${feito ? MARCA.bronze : MARCA.linha};font-size:0;line-height:0;\">&nbsp;</div>\n      <p class=\"etapa\" style=\"margin:8px 0 0;font-family:${FONTE_TEXTO};font-size:12px;font-weight:${i === atual ? 700 : 500};letter-spacing:1px;text-transform:uppercase;color:${cor};\">${n}</p></td>`;\n  }).join('');\n  return `<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"margin:0 0 28px;\"><tr>${cel}</tr></table>`;\n}\n// quadro com o resumo do pedido\nfunction resumo(p, extras = []) {\n  const linhas = [\n    ['Pedido', '#' + numero(p)],\n    ['Livro', 'Além do Lucro — impresso, 108 páginas'],\n    ['Frete', 'Grátis para todo o Brasil'],\n    ['Total', brl(p.valor_total)],\n    ...extras,\n  ];\n  if (p.endereco) linhas.push(['Entrega', enderecoLinha(p.endereco)]);\n  const tr = linhas.map(([k, v], i) => `<tr>\n    <td valign=\"top\" style=\"padding:12px 0;${i ? `border-top:1px solid ${MARCA.linha};` : ''}width:96px;font-family:${FONTE_TEXTO};font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:${MARCA.cinza};\">${k}</td>\n    <td valign=\"top\" style=\"padding:12px 0;${i ? `border-top:1px solid ${MARCA.linha};` : ''}font-family:${FONTE_TEXTO};font-size:15px;line-height:1.5;color:${MARCA.tinta};\">${esc(v)}</td></tr>`).join('');\n  return `<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"margin:8px 0 28px;border-top:2px solid ${MARCA.tinta};border-bottom:2px solid ${MARCA.tinta};\">${tr}</table>`;\n}\n// o livro ao lado de uma frase\nfunction comCapa(textoHtml) {\n  return `<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"margin:0 0 28px;\"><tr>\n    <td width=\"120\" valign=\"top\" style=\"padding-right:20px;\"><img src=\"${IMG.capa}\" width=\"120\" alt=\"Capa do livro Além do Lucro\" style=\"display:block;width:120px;height:auto;border:0;box-shadow:0 8px 20px rgba(0,0,0,.25);\"></td>\n    <td valign=\"middle\">${textoHtml}</td></tr></table>`;\n}\nfunction citacao(frase, fonte) {\n  return `<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"margin:8px 0 28px;\"><tr>\n    <td style=\"border-left:3px solid ${MARCA.bronze};padding:4px 0 4px 18px;\">\n      <p style=\"margin:0;font-family:${FONTE_TITULO};font-size:24px;line-height:1.2;text-transform:uppercase;color:${MARCA.tinta};\">${frase}</p>\n      ${fonte ? `<p style=\"margin:8px 0 0;font-family:${FONTE_TEXTO};font-size:13px;color:${MARCA.cinza};\">${fonte}</p>` : ''}\n    </td></tr></table>`;\n}\n\n// ------------------------------------------------------------------ moldura\nfunction moldura({ previa, chapeu, titulo, corpo, rodapeExtra = '' }) {\n  return `<!doctype html>\n<html lang=\"pt-BR\" xmlns=\"http://www.w3.org/1999/xhtml\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<meta name=\"x-apple-disable-message-reformatting\">\n<meta name=\"color-scheme\" content=\"light only\">\n<meta name=\"supported-color-schemes\" content=\"light\">\n<title>${esc(titulo.replace(/<[^>]+>/g, ' '))}</title>\n<link href=\"https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Sans:wght@400;500;700&display=swap\" rel=\"stylesheet\">\n<style>\n  body{margin:0;padding:0;background:${MARCA.creme};-webkit-text-size-adjust:100%;}\n  a{color:${MARCA.bronzeEscuro};}\n  @media (max-width:620px){\n    .casca{width:100%!important;}\n    .pad{padding-left:24px!important;padding-right:24px!important;}\n    .titulo{font-size:40px!important;}\n    .etapa{font-size:10px!important;letter-spacing:.5px!important;}\n  }\n</style>\n</head>\n<body style=\"margin:0;padding:0;background:${MARCA.creme};\">\n<div style=\"display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;\">${esc(previa)}&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;</div>\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" bgcolor=\"${MARCA.creme}\" style=\"background:${MARCA.creme};\">\n<tr><td align=\"center\" style=\"padding:24px 12px 40px;\">\n  <table role=\"presentation\" class=\"casca\" width=\"600\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:600px;max-width:600px;\">\n    <!-- topo -->\n    <tr><td bgcolor=\"${MARCA.preto}\" class=\"pad\" style=\"background:${MARCA.preto};padding:24px 40px;\">\n      <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\"><tr>\n        <td valign=\"middle\"><a href=\"${MARCA.site}\" target=\"_blank\"><img src=\"${IMG.monograma}\" width=\"40\" height=\"40\" alt=\"DF\" style=\"display:block;border:0;\"></a></td>\n        <td valign=\"middle\" align=\"right\" style=\"font-family:${FONTE_TEXTO};font-size:11px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:${MARCA.bronze};\">Além do Lucro</td>\n      </tr></table>\n    </td></tr>\n    <!-- título -->\n    <tr><td bgcolor=\"${MARCA.preto}\" class=\"pad\" style=\"background:${MARCA.preto};padding:24px 40px 44px;\">\n      <p style=\"margin:0 0 12px;font-family:${FONTE_TEXTO};font-size:12px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:${MARCA.bronze};\">${chapeu}</p>\n      <h1 class=\"titulo\" style=\"margin:0;font-family:${FONTE_TITULO};font-weight:400;font-size:52px;line-height:1.02;text-transform:uppercase;color:${MARCA.creme};\">${titulo}</h1>\n    </td></tr>\n    <tr><td style=\"height:4px;background:${MARCA.bronze};font-size:0;line-height:0;\">&nbsp;</td></tr>\n    <!-- corpo -->\n    <tr><td bgcolor=\"${MARCA.papel}\" class=\"pad\" style=\"background:${MARCA.papel};padding:40px 40px 16px;\">\n      ${corpo}\n      <p style=\"margin:8px 0 32px;font-family:${FONTE_TEXTO};font-size:16px;line-height:1.6;color:${MARCA.tinta};\">Um abraço,<br><strong>Diogo Faria</strong></p>\n    </td></tr>\n    <!-- rodapé -->\n    <tr><td bgcolor=\"${MARCA.preto}\" class=\"pad\" style=\"background:${MARCA.preto};padding:28px 40px;\">\n      <p style=\"margin:0 0 10px;font-family:${FONTE_TEXTO};font-size:13px;line-height:1.6;color:#B9B0A3;\">Dúvidas? É só responder este e-mail ou escrever para <a href=\"mailto:${MARCA.contato}\" style=\"color:${MARCA.bronze};\">${MARCA.contato}</a>.</p>\n      ${rodapeExtra}\n      <p style=\"margin:0;font-family:${FONTE_TEXTO};font-size:12px;line-height:1.6;color:#7D766C;\">\n        <a href=\"${MARCA.site}\" style=\"color:#7D766C;\">eusoudiogofaria.com.br</a> &nbsp;·&nbsp;\n        <a href=\"${MARCA.site}/privacidade\" style=\"color:#7D766C;\">Privacidade</a> &nbsp;·&nbsp;\n        <a href=\"${MARCA.site}/trocas\" style=\"color:#7D766C;\">Trocas e devoluções</a><br>\n        Rio de Janeiro · Pagamentos processados pela Adapt Service.\n      </p>\n    </td></tr>\n  </table>\n</td></tr>\n</table>\n</body>\n</html>`;\n}\n\n// texto simples (versão sem HTML, melhora a entrega e a leitura em relógios etc.)\nfunction textoSimples(linhas) {\n  return [...linhas, '', 'Um abraço,', 'Diogo Faria', '', `Dúvidas: ${MARCA.contato}`, MARCA.site].join('\\n');\n}\n\n// ------------------------------------------------------------------ modelos\nconst MODELOS = {\n  'pedido.criado'(p) {\n    const nome = primeiroNome(p.nome);\n    return {\n      assunto: `Seu exemplar está reservado, ${nome}`,\n      previa: `Pedido #${numero(p)} · falta só o pagamento. Pix, cartão ou boleto.`,\n      chapeu: `Pedido #${numero(p)}`,\n      titulo: 'Seu exemplar<br>está reservado.',\n      corpo: etapas(0)\n        + paragrafo(`Olá, ${esc(nome)}. Recebemos o seu pedido de <strong>Além do Lucro</strong>. Falta só o pagamento: Pix, cartão ou boleto, na página segura da fatura.`)\n        + (p.pagamento_url ? botao('Pagar agora', p.pagamento_url) : '')\n        + (p.vencimento ? paragrafo(`<span style=\"color:${MARCA.cinza};font-size:14px;\">O link vale até <strong>${dataBR(p.vencimento)}</strong>. Pelo Pix a confirmação sai na hora.</span>`) : '')\n        + resumo(p),\n      texto: [`Olá, ${nome}. Recebemos o seu pedido #${numero(p)} de Além do Lucro (impresso, frete grátis).`, `Total: ${brl(p.valor_total)}.`, p.pagamento_url ? `Pague aqui (Pix, cartão ou boleto): ${p.pagamento_url}` : '', p.vencimento ? `O link vale até ${dataBR(p.vencimento)}.` : ''],\n    };\n  },\n\n  'pagamento.lembrete'(p) {\n    const nome = primeiroNome(p.nome);\n    return {\n      assunto: `${nome}, seu livro ainda está separado`,\n      previa: 'O pagamento ainda não apareceu por aqui. O link continua valendo.',\n      chapeu: `Pedido #${numero(p)}`,\n      titulo: 'Ainda está<br>separado para você.',\n      corpo: comCapa(paragrafo(`Olá, ${esc(nome)}. O pagamento do seu exemplar ainda não apareceu por aqui. Se foi só a correria do dia, o link continua valendo${p.vencimento ? ` até <strong>${dataBR(p.vencimento)}</strong>` : ''}.`)\n          + paragrafo('Se já pagou, pode ignorar esta mensagem: às vezes o boleto leva até 3 dias úteis para compensar.'))\n        + (p.pagamento_url ? botao('Concluir o pagamento', p.pagamento_url) : '')\n        + citacao('Lucro não é destino.<br>É consequência.', 'Além do Lucro'),\n      texto: [`Olá, ${nome}. O pagamento do pedido #${numero(p)} ainda não apareceu.`, p.pagamento_url ? `O link continua valendo: ${p.pagamento_url}` : '', 'Se já pagou, ignore esta mensagem (boleto pode levar até 3 dias úteis).'],\n    };\n  },\n\n  'pedido.pago'(p) {\n    const nome = primeiroNome(p.nome);\n    return {\n      assunto: `Pagamento confirmado · pedido #${numero(p)}`,\n      previa: 'Está pago. Agora o livro vai para a embalagem, e o rastreio chega por e-mail.',\n      chapeu: 'Pagamento confirmado',\n      titulo: 'Está pago.<br>Agora é com a gente.',\n      corpo: etapas(1)\n        + comCapa(paragrafo(`Obrigado, ${esc(nome)}. Seu pagamento foi confirmado e o seu exemplar de <strong>Além do Lucro</strong> já está sendo preparado.`)\n          + paragrafo('Assim que ele for postado nos Correios, você recebe aqui o código de rastreio.'))\n        + resumo(p, p.pago_em ? [['Pago em', dataBR(p.pago_em)]] : []),\n      texto: [`Obrigado, ${nome}. O pagamento do pedido #${numero(p)} foi confirmado (${brl(p.valor_total)}).`, `Entrega: ${enderecoLinha(p.endereco)}.`, 'Quando o livro for postado, mandamos o código de rastreio.'],\n    };\n  },\n\n  'equipe.novo_pedido'(p, cfg) {\n    if (!cfg.equipe) return null;\n    return {\n      para: cfg.equipe,\n      assunto: `[Loja] Novo pedido pago #${numero(p)} · ${p.endereco ? p.endereco.cidade + '/' + p.endereco.uf : ''}`,\n      previa: `${p.nome} · ${brl(p.valor_total)}`,\n      chapeu: 'Aviso interno',\n      titulo: 'Novo pedido<br>para separar.',\n      corpo: paragrafo(`<strong>${esc(p.nome)}</strong> · ${esc(p.email)}${p.celular ? ' · ' + esc(p.celular) : ''}`)\n        + resumo(p, p.frete_nome ? [['Serviço', p.frete_nome]] : [])\n        + paragrafo('A etiqueta está no carrinho do Melhor Envio. Confira os dados e compre a etiqueta no painel.')\n        + botao('Abrir o Melhor Envio', 'https://melhorenvio.com.br/painel/carrinho'),\n      texto: [`Novo pedido pago #${numero(p)}`, `${p.nome} · ${p.email} · ${p.celular || ''}`, `Entrega: ${enderecoLinha(p.endereco)}`, 'Etiqueta no carrinho do Melhor Envio.'],\n      tags: [{ name: 'tipo', value: 'interno' }],\n    };\n  },\n\n  'pedido.enviado'(p) {\n    const nome = primeiroNome(p.nome);\n    const url = rastreioUrl(p);\n    return {\n      assunto: `Seu livro saiu para entrega · rastreio ${p.rastreio || ''}`.trim(),\n      previa: `Postado nos Correios${p.frete_nome ? ' por ' + p.frete_nome : ''}. Acompanhe pelo código ${p.rastreio || ''}.`,\n      chapeu: `Pedido #${numero(p)}`,\n      titulo: 'Seu livro<br>está a caminho.',\n      corpo: etapas(2)\n        + paragrafo(`${esc(nome)}, o seu exemplar foi postado${p.frete_nome ? ` por <strong>${esc(p.frete_nome)}</strong>` : ' nos Correios'}.`)\n        + (p.rastreio ? `${rotulo('Código de rastreio')}<p style=\"margin:0 0 20px;font-family:${FONTE_TITULO};font-size:30px;letter-spacing:2px;color:${MARCA.tinta};\">${esc(p.rastreio)}</p>` : '')\n        + (url ? botao('Acompanhar a entrega', url) : '')\n        + paragrafo(`<span style=\"color:${MARCA.cinza};font-size:14px;\">O código pode levar algumas horas para aparecer no sistema dos Correios.</span>`)\n        + (p.endereco ? resumo(p) : ''),\n      texto: [`${nome}, seu livro foi postado${p.frete_nome ? ' por ' + p.frete_nome : ''}.`, p.rastreio ? `Rastreio: ${p.rastreio}` : '', url ? `Acompanhe: ${url}` : ''],\n    };\n  },\n\n  'pedido.entregue'(p) {\n    const nome = primeiroNome(p.nome);\n    return {\n      assunto: 'Chegou. Agora é a sua vez.',\n      previa: 'O livro foi entregue. Uma sugestão para começar a leitura.',\n      chapeu: 'Entregue',\n      titulo: 'Chegou.<br>Agora é a<br>sua vez.',\n      corpo: etapas(3)\n        + paragrafo(`${esc(nome)}, os Correios confirmaram a entrega do seu exemplar de <strong>Além do Lucro</strong>.`)\n        + paragrafo('Uma sugestão: antes de começar, faça o balanço da abertura do site. Ele mostra qual área da sua vida está pedindo atenção, e o sumário indica em que página começa esse capítulo.')\n        + botao('Fazer o meu balanço', MARCA.site + '/?balanco=1')\n        + paragrafo(`<span style=\"color:${MARCA.cinza};font-size:14px;\">Se algo chegou diferente do esperado, responda este e-mail. As regras de troca estão em <a href=\"${MARCA.site}/trocas\">eusoudiogofaria.com.br/trocas</a>.</span>`),\n      texto: [`${nome}, o seu exemplar de Além do Lucro foi entregue.`, `Sugestão: faça o balanço do site antes de começar: ${MARCA.site}/?balanco=1`, `Algum problema? Responda este e-mail. Trocas: ${MARCA.site}/trocas`],\n    };\n  },\n\n  'leitura.acompanhamento'(p) {\n    const nome = primeiroNome(p.nome);\n    return {\n      assunto: `${nome}, como está a leitura?`,\n      previa: 'Uma pergunta só, e eu leio as respostas.',\n      chapeu: 'Depois da entrega',\n      titulo: 'Como está<br>a leitura?',\n      corpo: paragrafo(`Olá, ${esc(nome)}. Já faz alguns dias que o livro chegou, e eu queria saber uma coisa só:`)\n        + citacao('Qual página fez você parar e pensar?', '')\n        + paragrafo('Responda este e-mail com a página e o que ela mexeu em você. Eu leio as respostas.')\n        + paragrafo(`Se o livro fez sentido para você, pense em alguém que precisa dele agora. O link é <a href=\"${MARCA.site}\">eusoudiogofaria.com.br</a>.`),\n      texto: [`Olá, ${nome}. Já faz alguns dias que o livro chegou.`, 'Qual página fez você parar e pensar? Responda este e-mail, eu leio as respostas.', `Se fez sentido, indique para alguém: ${MARCA.site}`],\n      tags: [{ name: 'tipo', value: 'relacionamento' }],\n    };\n  },\n\n  'pagamento.vencido'(p) {\n    const nome = primeiroNome(p.nome);\n    return {\n      assunto: 'O link do seu pedido venceu',\n      previa: 'Sem problema: dá para fazer um pedido novo em um minuto.',\n      chapeu: `Pedido #${numero(p)}`,\n      titulo: 'O link<br>venceu.',\n      corpo: paragrafo(`Olá, ${esc(nome)}. O prazo para pagar o pedido #${numero(p)} acabou e ele foi cancelado. Nenhum valor foi cobrado.`)\n        + paragrafo('Se ainda quiser o livro, é só fazer um pedido novo. O frete continua grátis.')\n        + botao('Fazer um novo pedido', MARCA.site + '/#oferta'),\n      texto: [`Olá, ${nome}. O prazo para pagar o pedido #${numero(p)} acabou e ele foi cancelado. Nada foi cobrado.`, `Para pedir de novo: ${MARCA.site}/#oferta`],\n    };\n  },\n\n  'pedido.reembolsado'(p) {\n    const nome = primeiroNome(p.nome);\n    return {\n      assunto: `Reembolso feito · pedido #${numero(p)}`,\n      previa: `Devolvemos ${brl(p.valor_reembolso || p.valor_total)}. Veja quando o valor aparece.`,\n      chapeu: `Pedido #${numero(p)}`,\n      titulo: 'Reembolso<br>feito.',\n      corpo: paragrafo(`Olá, ${esc(nome)}. Fizemos o reembolso de <strong>${brl(p.valor_reembolso || p.valor_total)}</strong> referente ao pedido #${numero(p)}.`)\n        + paragrafo('No Pix, o valor volta para a conta de origem em instantes. No cartão, o estorno aparece na fatura em até duas faturas, conforme o banco emissor.')\n        + paragrafo('Se ficou alguma dúvida, responda este e-mail.'),\n      texto: [`Olá, ${nome}. Fizemos o reembolso de ${brl(p.valor_reembolso || p.valor_total)} do pedido #${numero(p)}.`, 'Pix: volta em instantes. Cartão: aparece em até duas faturas.'],\n    };\n  },\n\n  'nota.emitida'(p) {\n    const nome = primeiroNome(p.nome);\n    const n = p.nota || {};\n    return {\n      assunto: `Nota fiscal do pedido #${numero(p)}`,\n      previa: `NF-e ${n.numero || ''} emitida. PDF e XML em anexo.`,\n      chapeu: `Pedido #${numero(p)}`,\n      titulo: 'Sua nota<br>fiscal.',\n      corpo: paragrafo(`Olá, ${esc(nome)}. A nota fiscal da sua compra foi emitida${n.numero ? ` (NF-e nº <strong>${esc(n.numero)}</strong>)` : ''}. O PDF (DANFE) e o XML seguem em anexo.`)\n        + (n.chave ? `${rotulo('Chave de acesso')}<p style=\"margin:0 0 20px;font-family:'Courier New',monospace;font-size:14px;letter-spacing:1px;word-break:break-all;color:${MARCA.tinta};\">${esc(n.chave.replace(/(\\d{4})(?=\\d)/g, '$1 '))}</p>` : '')\n        + (n.pdf_url ? botao('Ver a nota', n.pdf_url) : '')\n        + resumo(p),\n      texto: [`Olá, ${nome}. A nota fiscal do pedido #${numero(p)} foi emitida${n.numero ? ' (NF-e ' + n.numero + ')' : ''}.`, n.chave ? `Chave: ${n.chave}` : '', n.pdf_url ? `PDF: ${n.pdf_url}` : ''],\n      // o n8n baixa os arquivos destes endereços e envia como anexo\n      anexos: [n.pdf_url && { url: n.pdf_url, nome: `nfe-${n.numero || numero(p)}.pdf` }, n.xml_url && { url: n.xml_url, nome: `nfe-${n.numero || numero(p)}.xml` }].filter(Boolean),\n    };\n  },\n\n  'lead.balanco'(l) {\n    const area = l.fragil_nome || '';\n    return {\n      assunto: 'O seu balanço, como prometido',\n      previa: area ? `A conta mais frágil foi: ${area}.` : 'O resultado do seu balanço.',\n      chapeu: 'Seu balanço',\n      titulo: 'Sua vida é o seu<br>maior negócio.',\n      corpo: paragrafo('Obrigado por responder ao balanço do início do site. Poucas pessoas param para fazer essas contas.')\n        + (area ? `${rotulo('A conta mais frágil')}<p style=\"margin:0 0 20px;font-family:${FONTE_TITULO};font-size:34px;line-height:1.1;text-transform:uppercase;color:${MARCA.tinta};\">${esc(area)}</p>`\n          + (l.fragil_pagina ? paragrafo(`No livro, esse capítulo começa na <strong>página ${esc(l.fragil_pagina)}</strong>.`) : '') : '')\n        + comCapa(paragrafo('<strong>Além do Lucro</strong> é sobre essas contas: família, saúde, força emocional, intelecto e fé. Porque lucro não é destino. É consequência.'))\n        + botao('Conhecer o livro', MARCA.site + '/#oferta'),\n      rodapeExtra: `<p style=\"margin:0 0 10px;font-family:${FONTE_TEXTO};font-size:12px;line-height:1.6;color:#7D766C;\">Você recebeu este e-mail porque deixou o seu endereço no balanço do site. Não quer mais receber? Responda com “sair”.</p>`,\n      texto: ['Obrigado por responder ao balanço do site.', area ? `A conta mais frágil foi: ${area}.` : '', l.fragil_pagina ? `No livro, esse capítulo começa na página ${l.fragil_pagina}.` : '', `Conheça o livro: ${MARCA.site}/#oferta`, '', 'Não quer mais receber? Responda com \"sair\".'],\n      tags: [{ name: 'tipo', value: 'lead' }],\n    };\n  },\n};\n\nfunction montarEmail(evento, dados, cfg = {}) {\n  const fn = MODELOS[evento];\n  if (!fn) return null;\n  const d = dados || {};\n  const m = fn(d, cfg);\n  if (!m) return null;\n  return {\n    para: m.para || d.email,\n    assunto: m.assunto,\n    html: moldura(m),\n    texto: textoSimples(m.texto.filter(Boolean)),\n    tags: [{ name: 'evento', value: evento.replace(/\\./g, '_') }, ...(m.tags || [])],\n    anexos: m.anexos || [],\n  };\n}\n\n\nconst CFG = {\"equipe\":\"contato@eusoudiogofaria.com.br\"};\nconst saida = [];\nfor (const item of $input.all()) {\n  const { evento, dados } = item.json;\n  const m = montarEmail(evento, dados, CFG);\n  if (!m || !m.para) continue;\n  const chave = [evento, dados.id || dados.email || '', m.para].join(':');\n  saida.push({ json: {\n    idempotencia: chave.slice(0, 256),\n    email: {\n      from: \"Diogo Faria <contato@eusoudiogofaria.com.br>\",\n      reply_to: \"contato@eusoudiogofaria.com.br\",\n      to: [m.para],\n      subject: m.assunto,\n      html: m.html,\n      text: m.texto,\n      tags: m.tags,\n      ...(m.anexos.length ? { attachments: m.anexos.map((a) => ({ filename: a.nome, path: a.url })) } : {}),\n    },\n  } });\n}\nreturn saida;"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000011",
+      "name": "Enviar lembrete",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1960,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.resend.com/emails",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ $json.idempotencia }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.email) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 2,
+              "batchInterval": 1100
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "resendApiKey0001",
+          "name": "Resend"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000012",
+      "name": "Esperar 10 dias",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        760,
+        520
+      ],
+      "webhookId": "5b0f3c1e-7a42-4d6b-9e5f-2c8a1d4e6f03",
+      "parameters": {
+        "amount": 10,
+        "unit": "days"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000013",
+      "name": "Montar acompanhamento",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1000,
+        520
+      ],
+      "parameters": {
+        "jsCode": "// Modelos de e-mail: cópia de infra/n8n/emails/modelos.js (gerada por gerar-fluxo.mjs). Edite lá e gere de novo.\n// Modelos dos e-mails da loja \"Além do Lucro\".\n//\n// Este arquivo é a fonte: o gerador (`gerar-fluxo.mjs`) copia o código para o nó\n// \"Montar e-mail\" do n8n, e `previa.mjs` gera as prévias em `previas/`.\n// Sem dependências: roda igual no Node e no nó Code do n8n.\n//\n// montarEmail(evento, dados) → { para, assunto, html, texto, tags } | null\n//\n// Eventos (enviados pela API da loja ao webhook do n8n):\n//   pedido.criado        pedido feito, aguardando pagamento (com o link da fatura)\n//   pagamento.lembrete   o pagamento ainda não caiu (o n8n manda ~20 h depois do pedido)\n//   pedido.pago          pagamento confirmado\n//   equipe.novo_pedido   aviso interno para a equipe separar o livro\n//   pedido.enviado       postado nos Correios, com o código de rastreio\n//   pedido.entregue      entregue\n//   leitura.acompanhamento  10 dias depois da entrega: como está a leitura\n//   pagamento.vencido    a fatura venceu sem pagamento\n//   pedido.reembolsado   o valor foi devolvido\n//   nota.emitida         nota fiscal (NF-e) com o PDF e o XML\n//   lead.balanco         quem fez o balanço da abertura e deixou o e-mail\n\nconst MARCA = {\n  site: 'https://www.eusoudiogofaria.com.br',\n  contato: 'contato@eusoudiogofaria.com.br',\n  preto: '#050505',\n  tinta: '#161412',\n  creme: '#F2ECE2',\n  papel: '#FAF7F1',\n  bronze: '#C98A50',\n  bronzeEscuro: '#8A5A2E',\n  cinza: '#6B645B',\n  linha: '#DDD3C4',\n};\nconst IMG = {\n  monograma: MARCA.site + '/assets/icones/icone-192.png',\n  capa: MARCA.site + '/assets/img/capa-700.jpg',\n};\nconst FONTE_TITULO = \"Anton, Impact, 'Arial Narrow Bold', 'Helvetica Neue', Arial, sans-serif\";\nconst FONTE_TEXTO = \"'Instrument Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif\";\n\nconst esc = (s) => String(s ?? '').replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst brl = (v) => 'R$ ' + Number(v || 0).toFixed(2).replace('.', ',').replace(/\\B(?=(\\d{3})+(?!\\d))/g, '.');\nconst primeiroNome = (n) => String(n || '').trim().split(/\\s+/)[0] || 'leitor';\nconst numero = (p) => String(p.numero || p.id || '').slice(0, 8).toUpperCase();\nconst dataBR = (iso) => { if (!iso) return ''; const [a, m, d] = String(iso).slice(0, 10).split('-'); return `${d}/${m}/${a}`; };\nconst rastreioUrl = (p) => p.rastreio_url || (p.rastreio ? 'https://melhorrastreio.com.br/rastreio/' + encodeURIComponent(p.rastreio) : '');\nconst enderecoLinha = (e) => e ? `${e.rua}, ${e.numero}${e.complemento ? ' — ' + e.complemento : ''} · ${e.bairro ? e.bairro + ' · ' : ''}${e.cidade}/${e.uf} · CEP ${String(e.cep || '').replace(/(\\d{5})(\\d{3})/, '$1-$2')}` : '';\n\n// ------------------------------------------------------------------ blocos\nfunction paragrafo(t) {\n  return `<p style=\"margin:0 0 16px;font-family:${FONTE_TEXTO};font-size:16px;line-height:1.6;color:${MARCA.tinta};\">${t}</p>`;\n}\nfunction botao(rotulo, href) {\n  return `<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"margin:8px 0 24px;\"><tr><td bgcolor=\"${MARCA.bronze}\" style=\"border-radius:2px;\">\n  <a href=\"${esc(href)}\" target=\"_blank\" style=\"display:inline-block;padding:16px 28px;font-family:${FONTE_TEXTO};font-size:15px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:${MARCA.preto};text-decoration:none;\">${esc(rotulo)}&nbsp;&rarr;</a>\n  </td></tr></table>`;\n}\nfunction rotulo(t) {\n  return `<p style=\"margin:0 0 8px;font-family:${FONTE_TEXTO};font-size:12px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;color:${MARCA.bronzeEscuro};\">${t}</p>`;\n}\n// as etapas do pedido: Reservado · Pago · A caminho · Entregue\nfunction etapas(atual) {\n  const nomes = ['Reservado', 'Pago', 'A caminho', 'Entregue'];\n  const cel = nomes.map((n, i) => {\n    const feito = i <= atual;\n    const cor = feito ? MARCA.bronzeEscuro : '#B5AC9F';\n    return `<td width=\"25%\" valign=\"top\" style=\"padding:0 4px;\">\n      <div style=\"height:4px;background:${feito ? MARCA.bronze : MARCA.linha};font-size:0;line-height:0;\">&nbsp;</div>\n      <p class=\"etapa\" style=\"margin:8px 0 0;font-family:${FONTE_TEXTO};font-size:12px;font-weight:${i === atual ? 700 : 500};letter-spacing:1px;text-transform:uppercase;color:${cor};\">${n}</p></td>`;\n  }).join('');\n  return `<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"margin:0 0 28px;\"><tr>${cel}</tr></table>`;\n}\n// quadro com o resumo do pedido\nfunction resumo(p, extras = []) {\n  const linhas = [\n    ['Pedido', '#' + numero(p)],\n    ['Livro', 'Além do Lucro — impresso, 108 páginas'],\n    ['Frete', 'Grátis para todo o Brasil'],\n    ['Total', brl(p.valor_total)],\n    ...extras,\n  ];\n  if (p.endereco) linhas.push(['Entrega', enderecoLinha(p.endereco)]);\n  const tr = linhas.map(([k, v], i) => `<tr>\n    <td valign=\"top\" style=\"padding:12px 0;${i ? `border-top:1px solid ${MARCA.linha};` : ''}width:96px;font-family:${FONTE_TEXTO};font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:${MARCA.cinza};\">${k}</td>\n    <td valign=\"top\" style=\"padding:12px 0;${i ? `border-top:1px solid ${MARCA.linha};` : ''}font-family:${FONTE_TEXTO};font-size:15px;line-height:1.5;color:${MARCA.tinta};\">${esc(v)}</td></tr>`).join('');\n  return `<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"margin:8px 0 28px;border-top:2px solid ${MARCA.tinta};border-bottom:2px solid ${MARCA.tinta};\">${tr}</table>`;\n}\n// o livro ao lado de uma frase\nfunction comCapa(textoHtml) {\n  return `<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"margin:0 0 28px;\"><tr>\n    <td width=\"120\" valign=\"top\" style=\"padding-right:20px;\"><img src=\"${IMG.capa}\" width=\"120\" alt=\"Capa do livro Além do Lucro\" style=\"display:block;width:120px;height:auto;border:0;box-shadow:0 8px 20px rgba(0,0,0,.25);\"></td>\n    <td valign=\"middle\">${textoHtml}</td></tr></table>`;\n}\nfunction citacao(frase, fonte) {\n  return `<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"margin:8px 0 28px;\"><tr>\n    <td style=\"border-left:3px solid ${MARCA.bronze};padding:4px 0 4px 18px;\">\n      <p style=\"margin:0;font-family:${FONTE_TITULO};font-size:24px;line-height:1.2;text-transform:uppercase;color:${MARCA.tinta};\">${frase}</p>\n      ${fonte ? `<p style=\"margin:8px 0 0;font-family:${FONTE_TEXTO};font-size:13px;color:${MARCA.cinza};\">${fonte}</p>` : ''}\n    </td></tr></table>`;\n}\n\n// ------------------------------------------------------------------ moldura\nfunction moldura({ previa, chapeu, titulo, corpo, rodapeExtra = '' }) {\n  return `<!doctype html>\n<html lang=\"pt-BR\" xmlns=\"http://www.w3.org/1999/xhtml\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<meta name=\"x-apple-disable-message-reformatting\">\n<meta name=\"color-scheme\" content=\"light only\">\n<meta name=\"supported-color-schemes\" content=\"light\">\n<title>${esc(titulo.replace(/<[^>]+>/g, ' '))}</title>\n<link href=\"https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Sans:wght@400;500;700&display=swap\" rel=\"stylesheet\">\n<style>\n  body{margin:0;padding:0;background:${MARCA.creme};-webkit-text-size-adjust:100%;}\n  a{color:${MARCA.bronzeEscuro};}\n  @media (max-width:620px){\n    .casca{width:100%!important;}\n    .pad{padding-left:24px!important;padding-right:24px!important;}\n    .titulo{font-size:40px!important;}\n    .etapa{font-size:10px!important;letter-spacing:.5px!important;}\n  }\n</style>\n</head>\n<body style=\"margin:0;padding:0;background:${MARCA.creme};\">\n<div style=\"display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;\">${esc(previa)}&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;</div>\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" bgcolor=\"${MARCA.creme}\" style=\"background:${MARCA.creme};\">\n<tr><td align=\"center\" style=\"padding:24px 12px 40px;\">\n  <table role=\"presentation\" class=\"casca\" width=\"600\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:600px;max-width:600px;\">\n    <!-- topo -->\n    <tr><td bgcolor=\"${MARCA.preto}\" class=\"pad\" style=\"background:${MARCA.preto};padding:24px 40px;\">\n      <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\"><tr>\n        <td valign=\"middle\"><a href=\"${MARCA.site}\" target=\"_blank\"><img src=\"${IMG.monograma}\" width=\"40\" height=\"40\" alt=\"DF\" style=\"display:block;border:0;\"></a></td>\n        <td valign=\"middle\" align=\"right\" style=\"font-family:${FONTE_TEXTO};font-size:11px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:${MARCA.bronze};\">Além do Lucro</td>\n      </tr></table>\n    </td></tr>\n    <!-- título -->\n    <tr><td bgcolor=\"${MARCA.preto}\" class=\"pad\" style=\"background:${MARCA.preto};padding:24px 40px 44px;\">\n      <p style=\"margin:0 0 12px;font-family:${FONTE_TEXTO};font-size:12px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:${MARCA.bronze};\">${chapeu}</p>\n      <h1 class=\"titulo\" style=\"margin:0;font-family:${FONTE_TITULO};font-weight:400;font-size:52px;line-height:1.02;text-transform:uppercase;color:${MARCA.creme};\">${titulo}</h1>\n    </td></tr>\n    <tr><td style=\"height:4px;background:${MARCA.bronze};font-size:0;line-height:0;\">&nbsp;</td></tr>\n    <!-- corpo -->\n    <tr><td bgcolor=\"${MARCA.papel}\" class=\"pad\" style=\"background:${MARCA.papel};padding:40px 40px 16px;\">\n      ${corpo}\n      <p style=\"margin:8px 0 32px;font-family:${FONTE_TEXTO};font-size:16px;line-height:1.6;color:${MARCA.tinta};\">Um abraço,<br><strong>Diogo Faria</strong></p>\n    </td></tr>\n    <!-- rodapé -->\n    <tr><td bgcolor=\"${MARCA.preto}\" class=\"pad\" style=\"background:${MARCA.preto};padding:28px 40px;\">\n      <p style=\"margin:0 0 10px;font-family:${FONTE_TEXTO};font-size:13px;line-height:1.6;color:#B9B0A3;\">Dúvidas? É só responder este e-mail ou escrever para <a href=\"mailto:${MARCA.contato}\" style=\"color:${MARCA.bronze};\">${MARCA.contato}</a>.</p>\n      ${rodapeExtra}\n      <p style=\"margin:0;font-family:${FONTE_TEXTO};font-size:12px;line-height:1.6;color:#7D766C;\">\n        <a href=\"${MARCA.site}\" style=\"color:#7D766C;\">eusoudiogofaria.com.br</a> &nbsp;·&nbsp;\n        <a href=\"${MARCA.site}/privacidade\" style=\"color:#7D766C;\">Privacidade</a> &nbsp;·&nbsp;\n        <a href=\"${MARCA.site}/trocas\" style=\"color:#7D766C;\">Trocas e devoluções</a><br>\n        Rio de Janeiro · Pagamentos processados pela Adapt Service.\n      </p>\n    </td></tr>\n  </table>\n</td></tr>\n</table>\n</body>\n</html>`;\n}\n\n// texto simples (versão sem HTML, melhora a entrega e a leitura em relógios etc.)\nfunction textoSimples(linhas) {\n  return [...linhas, '', 'Um abraço,', 'Diogo Faria', '', `Dúvidas: ${MARCA.contato}`, MARCA.site].join('\\n');\n}\n\n// ------------------------------------------------------------------ modelos\nconst MODELOS = {\n  'pedido.criado'(p) {\n    const nome = primeiroNome(p.nome);\n    return {\n      assunto: `Seu exemplar está reservado, ${nome}`,\n      previa: `Pedido #${numero(p)} · falta só o pagamento. Pix, cartão ou boleto.`,\n      chapeu: `Pedido #${numero(p)}`,\n      titulo: 'Seu exemplar<br>está reservado.',\n      corpo: etapas(0)\n        + paragrafo(`Olá, ${esc(nome)}. Recebemos o seu pedido de <strong>Além do Lucro</strong>. Falta só o pagamento: Pix, cartão ou boleto, na página segura da fatura.`)\n        + (p.pagamento_url ? botao('Pagar agora', p.pagamento_url) : '')\n        + (p.vencimento ? paragrafo(`<span style=\"color:${MARCA.cinza};font-size:14px;\">O link vale até <strong>${dataBR(p.vencimento)}</strong>. Pelo Pix a confirmação sai na hora.</span>`) : '')\n        + resumo(p),\n      texto: [`Olá, ${nome}. Recebemos o seu pedido #${numero(p)} de Além do Lucro (impresso, frete grátis).`, `Total: ${brl(p.valor_total)}.`, p.pagamento_url ? `Pague aqui (Pix, cartão ou boleto): ${p.pagamento_url}` : '', p.vencimento ? `O link vale até ${dataBR(p.vencimento)}.` : ''],\n    };\n  },\n\n  'pagamento.lembrete'(p) {\n    const nome = primeiroNome(p.nome);\n    return {\n      assunto: `${nome}, seu livro ainda está separado`,\n      previa: 'O pagamento ainda não apareceu por aqui. O link continua valendo.',\n      chapeu: `Pedido #${numero(p)}`,\n      titulo: 'Ainda está<br>separado para você.',\n      corpo: comCapa(paragrafo(`Olá, ${esc(nome)}. O pagamento do seu exemplar ainda não apareceu por aqui. Se foi só a correria do dia, o link continua valendo${p.vencimento ? ` até <strong>${dataBR(p.vencimento)}</strong>` : ''}.`)\n          + paragrafo('Se já pagou, pode ignorar esta mensagem: às vezes o boleto leva até 3 dias úteis para compensar.'))\n        + (p.pagamento_url ? botao('Concluir o pagamento', p.pagamento_url) : '')\n        + citacao('Lucro não é destino.<br>É consequência.', 'Além do Lucro'),\n      texto: [`Olá, ${nome}. O pagamento do pedido #${numero(p)} ainda não apareceu.`, p.pagamento_url ? `O link continua valendo: ${p.pagamento_url}` : '', 'Se já pagou, ignore esta mensagem (boleto pode levar até 3 dias úteis).'],\n    };\n  },\n\n  'pedido.pago'(p) {\n    const nome = primeiroNome(p.nome);\n    return {\n      assunto: `Pagamento confirmado · pedido #${numero(p)}`,\n      previa: 'Está pago. Agora o livro vai para a embalagem, e o rastreio chega por e-mail.',\n      chapeu: 'Pagamento confirmado',\n      titulo: 'Está pago.<br>Agora é com a gente.',\n      corpo: etapas(1)\n        + comCapa(paragrafo(`Obrigado, ${esc(nome)}. Seu pagamento foi confirmado e o seu exemplar de <strong>Além do Lucro</strong> já está sendo preparado.`)\n          + paragrafo('Assim que ele for postado nos Correios, você recebe aqui o código de rastreio.'))\n        + resumo(p, p.pago_em ? [['Pago em', dataBR(p.pago_em)]] : []),\n      texto: [`Obrigado, ${nome}. O pagamento do pedido #${numero(p)} foi confirmado (${brl(p.valor_total)}).`, `Entrega: ${enderecoLinha(p.endereco)}.`, 'Quando o livro for postado, mandamos o código de rastreio.'],\n    };\n  },\n\n  'equipe.novo_pedido'(p, cfg) {\n    if (!cfg.equipe) return null;\n    return {\n      para: cfg.equipe,\n      assunto: `[Loja] Novo pedido pago #${numero(p)} · ${p.endereco ? p.endereco.cidade + '/' + p.endereco.uf : ''}`,\n      previa: `${p.nome} · ${brl(p.valor_total)}`,\n      chapeu: 'Aviso interno',\n      titulo: 'Novo pedido<br>para separar.',\n      corpo: paragrafo(`<strong>${esc(p.nome)}</strong> · ${esc(p.email)}${p.celular ? ' · ' + esc(p.celular) : ''}`)\n        + resumo(p, p.frete_nome ? [['Serviço', p.frete_nome]] : [])\n        + paragrafo('A etiqueta está no carrinho do Melhor Envio. Confira os dados e compre a etiqueta no painel.')\n        + botao('Abrir o Melhor Envio', 'https://melhorenvio.com.br/painel/carrinho'),\n      texto: [`Novo pedido pago #${numero(p)}`, `${p.nome} · ${p.email} · ${p.celular || ''}`, `Entrega: ${enderecoLinha(p.endereco)}`, 'Etiqueta no carrinho do Melhor Envio.'],\n      tags: [{ name: 'tipo', value: 'interno' }],\n    };\n  },\n\n  'pedido.enviado'(p) {\n    const nome = primeiroNome(p.nome);\n    const url = rastreioUrl(p);\n    return {\n      assunto: `Seu livro saiu para entrega · rastreio ${p.rastreio || ''}`.trim(),\n      previa: `Postado nos Correios${p.frete_nome ? ' por ' + p.frete_nome : ''}. Acompanhe pelo código ${p.rastreio || ''}.`,\n      chapeu: `Pedido #${numero(p)}`,\n      titulo: 'Seu livro<br>está a caminho.',\n      corpo: etapas(2)\n        + paragrafo(`${esc(nome)}, o seu exemplar foi postado${p.frete_nome ? ` por <strong>${esc(p.frete_nome)}</strong>` : ' nos Correios'}.`)\n        + (p.rastreio ? `${rotulo('Código de rastreio')}<p style=\"margin:0 0 20px;font-family:${FONTE_TITULO};font-size:30px;letter-spacing:2px;color:${MARCA.tinta};\">${esc(p.rastreio)}</p>` : '')\n        + (url ? botao('Acompanhar a entrega', url) : '')\n        + paragrafo(`<span style=\"color:${MARCA.cinza};font-size:14px;\">O código pode levar algumas horas para aparecer no sistema dos Correios.</span>`)\n        + (p.endereco ? resumo(p) : ''),\n      texto: [`${nome}, seu livro foi postado${p.frete_nome ? ' por ' + p.frete_nome : ''}.`, p.rastreio ? `Rastreio: ${p.rastreio}` : '', url ? `Acompanhe: ${url}` : ''],\n    };\n  },\n\n  'pedido.entregue'(p) {\n    const nome = primeiroNome(p.nome);\n    return {\n      assunto: 'Chegou. Agora é a sua vez.',\n      previa: 'O livro foi entregue. Uma sugestão para começar a leitura.',\n      chapeu: 'Entregue',\n      titulo: 'Chegou.<br>Agora é a<br>sua vez.',\n      corpo: etapas(3)\n        + paragrafo(`${esc(nome)}, os Correios confirmaram a entrega do seu exemplar de <strong>Além do Lucro</strong>.`)\n        + paragrafo('Uma sugestão: antes de começar, faça o balanço da abertura do site. Ele mostra qual área da sua vida está pedindo atenção, e o sumário indica em que página começa esse capítulo.')\n        + botao('Fazer o meu balanço', MARCA.site + '/?balanco=1')\n        + paragrafo(`<span style=\"color:${MARCA.cinza};font-size:14px;\">Se algo chegou diferente do esperado, responda este e-mail. As regras de troca estão em <a href=\"${MARCA.site}/trocas\">eusoudiogofaria.com.br/trocas</a>.</span>`),\n      texto: [`${nome}, o seu exemplar de Além do Lucro foi entregue.`, `Sugestão: faça o balanço do site antes de começar: ${MARCA.site}/?balanco=1`, `Algum problema? Responda este e-mail. Trocas: ${MARCA.site}/trocas`],\n    };\n  },\n\n  'leitura.acompanhamento'(p) {\n    const nome = primeiroNome(p.nome);\n    return {\n      assunto: `${nome}, como está a leitura?`,\n      previa: 'Uma pergunta só, e eu leio as respostas.',\n      chapeu: 'Depois da entrega',\n      titulo: 'Como está<br>a leitura?',\n      corpo: paragrafo(`Olá, ${esc(nome)}. Já faz alguns dias que o livro chegou, e eu queria saber uma coisa só:`)\n        + citacao('Qual página fez você parar e pensar?', '')\n        + paragrafo('Responda este e-mail com a página e o que ela mexeu em você. Eu leio as respostas.')\n        + paragrafo(`Se o livro fez sentido para você, pense em alguém que precisa dele agora. O link é <a href=\"${MARCA.site}\">eusoudiogofaria.com.br</a>.`),\n      texto: [`Olá, ${nome}. Já faz alguns dias que o livro chegou.`, 'Qual página fez você parar e pensar? Responda este e-mail, eu leio as respostas.', `Se fez sentido, indique para alguém: ${MARCA.site}`],\n      tags: [{ name: 'tipo', value: 'relacionamento' }],\n    };\n  },\n\n  'pagamento.vencido'(p) {\n    const nome = primeiroNome(p.nome);\n    return {\n      assunto: 'O link do seu pedido venceu',\n      previa: 'Sem problema: dá para fazer um pedido novo em um minuto.',\n      chapeu: `Pedido #${numero(p)}`,\n      titulo: 'O link<br>venceu.',\n      corpo: paragrafo(`Olá, ${esc(nome)}. O prazo para pagar o pedido #${numero(p)} acabou e ele foi cancelado. Nenhum valor foi cobrado.`)\n        + paragrafo('Se ainda quiser o livro, é só fazer um pedido novo. O frete continua grátis.')\n        + botao('Fazer um novo pedido', MARCA.site + '/#oferta'),\n      texto: [`Olá, ${nome}. O prazo para pagar o pedido #${numero(p)} acabou e ele foi cancelado. Nada foi cobrado.`, `Para pedir de novo: ${MARCA.site}/#oferta`],\n    };\n  },\n\n  'pedido.reembolsado'(p) {\n    const nome = primeiroNome(p.nome);\n    return {\n      assunto: `Reembolso feito · pedido #${numero(p)}`,\n      previa: `Devolvemos ${brl(p.valor_reembolso || p.valor_total)}. Veja quando o valor aparece.`,\n      chapeu: `Pedido #${numero(p)}`,\n      titulo: 'Reembolso<br>feito.',\n      corpo: paragrafo(`Olá, ${esc(nome)}. Fizemos o reembolso de <strong>${brl(p.valor_reembolso || p.valor_total)}</strong> referente ao pedido #${numero(p)}.`)\n        + paragrafo('No Pix, o valor volta para a conta de origem em instantes. No cartão, o estorno aparece na fatura em até duas faturas, conforme o banco emissor.')\n        + paragrafo('Se ficou alguma dúvida, responda este e-mail.'),\n      texto: [`Olá, ${nome}. Fizemos o reembolso de ${brl(p.valor_reembolso || p.valor_total)} do pedido #${numero(p)}.`, 'Pix: volta em instantes. Cartão: aparece em até duas faturas.'],\n    };\n  },\n\n  'nota.emitida'(p) {\n    const nome = primeiroNome(p.nome);\n    const n = p.nota || {};\n    return {\n      assunto: `Nota fiscal do pedido #${numero(p)}`,\n      previa: `NF-e ${n.numero || ''} emitida. PDF e XML em anexo.`,\n      chapeu: `Pedido #${numero(p)}`,\n      titulo: 'Sua nota<br>fiscal.',\n      corpo: paragrafo(`Olá, ${esc(nome)}. A nota fiscal da sua compra foi emitida${n.numero ? ` (NF-e nº <strong>${esc(n.numero)}</strong>)` : ''}. O PDF (DANFE) e o XML seguem em anexo.`)\n        + (n.chave ? `${rotulo('Chave de acesso')}<p style=\"margin:0 0 20px;font-family:'Courier New',monospace;font-size:14px;letter-spacing:1px;word-break:break-all;color:${MARCA.tinta};\">${esc(n.chave.replace(/(\\d{4})(?=\\d)/g, '$1 '))}</p>` : '')\n        + (n.pdf_url ? botao('Ver a nota', n.pdf_url) : '')\n        + resumo(p),\n      texto: [`Olá, ${nome}. A nota fiscal do pedido #${numero(p)} foi emitida${n.numero ? ' (NF-e ' + n.numero + ')' : ''}.`, n.chave ? `Chave: ${n.chave}` : '', n.pdf_url ? `PDF: ${n.pdf_url}` : ''],\n      // o n8n baixa os arquivos destes endereços e envia como anexo\n      anexos: [n.pdf_url && { url: n.pdf_url, nome: `nfe-${n.numero || numero(p)}.pdf` }, n.xml_url && { url: n.xml_url, nome: `nfe-${n.numero || numero(p)}.xml` }].filter(Boolean),\n    };\n  },\n\n  'lead.balanco'(l) {\n    const area = l.fragil_nome || '';\n    return {\n      assunto: 'O seu balanço, como prometido',\n      previa: area ? `A conta mais frágil foi: ${area}.` : 'O resultado do seu balanço.',\n      chapeu: 'Seu balanço',\n      titulo: 'Sua vida é o seu<br>maior negócio.',\n      corpo: paragrafo('Obrigado por responder ao balanço do início do site. Poucas pessoas param para fazer essas contas.')\n        + (area ? `${rotulo('A conta mais frágil')}<p style=\"margin:0 0 20px;font-family:${FONTE_TITULO};font-size:34px;line-height:1.1;text-transform:uppercase;color:${MARCA.tinta};\">${esc(area)}</p>`\n          + (l.fragil_pagina ? paragrafo(`No livro, esse capítulo começa na <strong>página ${esc(l.fragil_pagina)}</strong>.`) : '') : '')\n        + comCapa(paragrafo('<strong>Além do Lucro</strong> é sobre essas contas: família, saúde, força emocional, intelecto e fé. Porque lucro não é destino. É consequência.'))\n        + botao('Conhecer o livro', MARCA.site + '/#oferta'),\n      rodapeExtra: `<p style=\"margin:0 0 10px;font-family:${FONTE_TEXTO};font-size:12px;line-height:1.6;color:#7D766C;\">Você recebeu este e-mail porque deixou o seu endereço no balanço do site. Não quer mais receber? Responda com “sair”.</p>`,\n      texto: ['Obrigado por responder ao balanço do site.', area ? `A conta mais frágil foi: ${area}.` : '', l.fragil_pagina ? `No livro, esse capítulo começa na página ${l.fragil_pagina}.` : '', `Conheça o livro: ${MARCA.site}/#oferta`, '', 'Não quer mais receber? Responda com \"sair\".'],\n      tags: [{ name: 'tipo', value: 'lead' }],\n    };\n  },\n};\n\nfunction montarEmail(evento, dados, cfg = {}) {\n  const fn = MODELOS[evento];\n  if (!fn) return null;\n  const d = dados || {};\n  const m = fn(d, cfg);\n  if (!m) return null;\n  return {\n    para: m.para || d.email,\n    assunto: m.assunto,\n    html: moldura(m),\n    texto: textoSimples(m.texto.filter(Boolean)),\n    tags: [{ name: 'evento', value: evento.replace(/\\./g, '_') }, ...(m.tags || [])],\n    anexos: m.anexos || [],\n  };\n}\n\n\nconst CFG = {\"equipe\":\"contato@eusoudiogofaria.com.br\"};\nconst saida = [];\nfor (const item of $input.all()) {\n  const { evento, dados } = item.json;\n  const m = montarEmail(evento, dados, CFG);\n  if (!m || !m.para) continue;\n  const chave = [evento, dados.id || dados.email || '', m.para].join(':');\n  saida.push({ json: {\n    idempotencia: chave.slice(0, 256),\n    email: {\n      from: \"Diogo Faria <contato@eusoudiogofaria.com.br>\",\n      reply_to: \"contato@eusoudiogofaria.com.br\",\n      to: [m.para],\n      subject: m.assunto,\n      html: m.html,\n      text: m.texto,\n      tags: m.tags,\n      ...(m.anexos.length ? { attachments: m.anexos.map((a) => ({ filename: a.nome, path: a.url })) } : {}),\n    },\n  } });\n}\nreturn saida;"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000014",
+      "name": "Enviar acompanhamento",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1240,
+        520
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.resend.com/emails",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ $json.idempotencia }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.email) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 2,
+              "batchInterval": 1100
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "resendApiKey0001",
+          "name": "Resend"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000015",
+      "name": "Sobre este fluxo",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -120
+      ],
+      "parameters": {
+        "width": 720,
+        "height": 340,
+        "color": 7,
+        "content": "## Loja · E-mails\nA API da loja chama **POST /webhook/loja** com o cabeçalho `X-Loja-Token` e o corpo `{ \"evento\": \"...\", \"dados\": { ...pedido } }`.\n\nEventos: pedido.criado · pedido.pago · pedido.enviado · pedido.entregue · pagamento.vencido · pedido.reembolsado · nota.emitida · lead.balanco\n\nAgendados: lembrete de pagamento 20 h depois do pedido (só se ainda não pagou) e \"como está a leitura?\" 10 dias depois da entrega.\n\n**Os modelos não são editados aqui.** A fonte é `infra/n8n/emails/modelos.js` no repositório. Depois de editar, rode `node infra/n8n/gerar-fluxo.mjs` e importe de novo."
+      }
+    }
+  ],
+  "connections": {
+    "Evento da loja": {
+      "main": [
+        [
+          {
+            "node": "Preparar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar": {
+      "main": [
+        [
+          {
+            "node": "Quando enviar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Quando enviar": {
+      "main": [
+        [
+          {
+            "node": "Montar e-mail",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Esperar 20 h",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Esperar 10 dias",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar e-mail": {
+      "main": [
+        [
+          {
+            "node": "Enviar pelo Resend",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esperar 20 h": {
+      "main": [
+        [
+          {
+            "node": "Consultar pedido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consultar pedido": {
+      "main": [
+        [
+          {
+            "node": "Ainda aguardando?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ainda aguardando?": {
+      "main": [
+        [
+          {
+            "node": "Dados do lembrete",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Dados do lembrete": {
+      "main": [
+        [
+          {
+            "node": "Montar lembrete",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar lembrete": {
+      "main": [
+        [
+          {
+            "node": "Enviar lembrete",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esperar 10 dias": {
+      "main": [
+        [
+          {
+            "node": "Montar acompanhamento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar acompanhamento": {
+      "main": [
+        [
+          {
+            "node": "Enviar acompanhamento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "availableInMCP": true,
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo",
+    "errorWorkflow": "lojaErros0000001",
+    "saveDataSuccessExecution": "all",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "tags": []
+}

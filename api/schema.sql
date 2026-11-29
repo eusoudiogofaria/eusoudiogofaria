@@ -16,14 +16,17 @@ CREATE TABLE IF NOT EXISTS pedidos (
   valor_total REAL NOT NULL,
   asaas_customer TEXT,
   asaas_payment TEXT,
+  pagamento_url TEXT,       -- link da fatura do Asaas (vai nos e-mails)
+  vencimento TEXT,          -- AAAA-MM-DD
   me_cart_id TEXT,
   rastreio TEXT,
-  status TEXT NOT NULL,     -- aguardando · pago · entregue (e-book) · separar · enviado (impresso)
+  status TEXT NOT NULL,     -- aguardando · vencido · pago · separar · enviado · entregue · reembolsado
   pago_em TEXT,
   entregue_em TEXT
 );
 CREATE INDEX IF NOT EXISTS pedidos_status ON pedidos(status);
 CREATE INDEX IF NOT EXISTS pedidos_email ON pedidos(email);
+CREATE INDEX IF NOT EXISTS pedidos_me ON pedidos(me_cart_id);
 
 CREATE TABLE IF NOT EXISTS leads (
   email TEXT PRIMARY KEY,

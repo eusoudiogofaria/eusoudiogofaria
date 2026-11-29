@@ -27,8 +27,8 @@ REMETENTE_BAIRRO = ""
 REMETENTE_CIDADE = ""
 REMETENTE_UF = ""
 REMETENTE_CEP = ""
-EMAIL_REMETENTE = "Além do Lucro <contato@eusoudiogofaria.com.br>"
-AVISO_EMAIL = ""                           # quem recebe aviso de pedido impresso novo
+# E-mails: a API avisa o n8n (fluxo "Loja · E-mails"), que envia pelo Resend. Token em N8N_TOKEN (secret).
+N8N_WEBHOOK_URL = "https://n8n.eusoudiogofaria.xyz/webhook/loja"
 
 [[d1_databases]]
 binding = "DB"

@@ -62,12 +62,13 @@ npx wrangler deploy
 
 - **Asaas** (recebe Pix, cartão e boleto). Gere a chave de API. Crie um webhook apontando para `https://SEU-DOMINIO/api/webhook/asaas` com os eventos de cobrança e um token, o mesmo que vai em `ASAAS_WEBHOOK_TOKEN`. Cadastre o domínio do site em Minha Conta para o redirecionamento depois do pagamento funcionar. Teste primeiro no sandbox (`ASAAS_AMBIENTE = "sandbox"`).
 - **Melhor Envio** (frete dos Correios sem contrato). Gere um token com as permissões de cotação e carrinho e coloque saldo para comprar etiquetas. Preencha o endereço do remetente em `wrangler.toml`.
-- **Resend** (e-mails de entrega). Verifique o domínio para enviar de `livro@seudominio`.
+- **E-mails**: saem pelo n8n da VPS + Resend (domínio já verificado). Veja `infra/n8n/LEIA-ME.md`. A API só avisa o n8n de cada etapa (`N8N_TOKEN`).
+- **Melhor Envio → webhooks**: aponte para `/api/webhook/melhorenvio` (rastreio e entrega viram e-mail).
 - **Amazon KDP** (Kindle). Suba o arquivo `Diogo Faria/Livro Além do Lucro/Kindle/*.kpf` e cole o link da página do livro em `config.js`.
 
 **Formatos:** livro impresso vendido no site, com **frete grátis** para todo o Brasil. O e-book é vendido **só no Kindle (Amazon)**; não há venda de PDF.
 
-**Como funciona uma venda:** checkout na página (só o impresso) → a API confere se os Correios entregam no CEP e cria a cobrança no Asaas pelo preço do livro → o comprador paga na fatura do Asaas → o webhook confirma → a API escolhe o frete mais barato e põe a etiqueta no carrinho do Melhor Envio; alguém da equipe confere e compra a etiqueta no painel (o frete é custo da loja).
+**Como funciona uma venda:** checkout na página (só o impresso) → a API confere se os Correios entregam no CEP e cria a cobrança no Asaas pelo preço do livro → o comprador paga na fatura do Asaas → o webhook confirma → a API escolhe o frete mais barato e põe a etiqueta no carrinho do Melhor Envio; alguém da equipe confere e compra a etiqueta no painel (o frete é custo da loja) → ao postar e ao entregar, o Melhor Envio avisa a API. Em cada etapa o cliente recebe um e-mail (n8n).
 
 ## Movimento (GSAP)
 

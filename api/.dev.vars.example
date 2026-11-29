@@ -3,4 +3,5 @@
 ASAAS_API_KEY=
 ASAAS_WEBHOOK_TOKEN=        # o mesmo token digitado ao criar o webhook no painel do Asaas
 MELHORENVIO_TOKEN=
-RESEND_API_KEY=
+MELHORENVIO_WEBHOOK_SECRET= # o "secret" do app no Melhor Envio (assina os webhooks de rastreio)
+N8N_TOKEN=                  # o mesmo LOJA_N8N_TOKEN do /opt/stack/.env na VPS

@@ -40,7 +40,11 @@ Os segredos (senhas do banco, chave de criptografia do n8n, chave do Rails) fora
    - Mensagens que o cliente não iniciou (confirmação de compra, campanhas) precisam de **modelos aprovados** pela Meta.
 4. **Notas fiscais**: o livro é produto, então a nota é uma NF-e. O Asaas emite só NFS-e (serviço). Escolham um emissor de NF-e com API (Bling, Tiny, Focus NFe, eNotas…). O n8n busca o PDF/XML e envia por e-mail (Resend) e por WhatsApp.
 
-## Fluxos planejados no n8n (depois dos passos acima)
+## Fluxos no n8n
+
+Os e-mails da loja já estão prontos e ativos: veja `infra/n8n/LEIA-ME.md`.
+
+Ainda planejados:
 
 - **Pagamento confirmado no Asaas** → mensagem de confirmação no WhatsApp (modelo) e e-mail → contato criado no Chatwoot.
 - **Etiqueta comprada no Melhor Envio** → código de rastreio para o cliente.
