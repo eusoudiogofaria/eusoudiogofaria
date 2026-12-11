@@ -24,7 +24,7 @@ Configurado pela API em 29/11/2026: foto (`foto-perfil.jpg`: o recorte do Diogo 
 
 | Evento | Modelo |
 |---|---|
-| pedido.criado | pedido_reservado |
+| pedido.criado | pedido_recebido |
 | pagamento.lembrete | pagamento_lembrete |
 | pedido.pago | pagamento_confirmado |
 | pedido.enviado | pedido_enviado |
@@ -35,6 +35,7 @@ Configurado pela API em 29/11/2026: foto (`foto-perfil.jpg`: o recorte do Diogo 
 
 `modelos.json` tem o texto, as variáveis e o evento da loja de cada modelo. Criados em 29/11/2026 e enviados para revisão da Meta. Para acompanhar ou editar: [WhatsApp Manager → Modelos](https://business.facebook.com/wa/manage/message-templates/?waba_id=1164347353140648&business_id=797752889759326).
 
+- `pedido_reservado` foi aprovado como marketing, por causa da urgência ("fica separado até") e do convite a pagar. Modelo aprovado não volta para utilidade, então em 11/12/2026 ele foi trocado pelo `pedido_recebido`, com texto neutro. O antigo continua na Meta, mas não é mais enviado.
 - Os de serviço (`UTILITY`) não podem ter apelo de venda. Se tiverem, a Meta muda a categoria para marketing, que é mais caro.
 - Responder em até 24 h depois da última mensagem do cliente é livre e gratuito. Mensagem que a empresa manda primeiro precisa de modelo aprovado.
 - Campanha (`novidade_livro`) só para quem autorizou receber novidades. Quem responder SAIR sai da lista.

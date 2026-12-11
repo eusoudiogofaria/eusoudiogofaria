@@ -36,7 +36,7 @@ function montarWhatsApp(evento, p) {
     case 'pedido.criado': {
       const fatura = waFatura(p.pagamento_url);
       if (!fatura) return null;
-      modelo = 'pedido_reservado';
+      modelo = 'pedido_recebido';
       componentes = [waTexto(nome, num, waValor(p.valor_total), waData(p.vencimento)), waBotao(fatura)];
       break;
     }

@@ -6,10 +6,31 @@
   "waba_id": "1164347353140648",
   "modelos": [
     {
+      "nome": "pedido_recebido",
+      "id": "1138278599079929",
+      "categoria": "UTILITY",
+      "evento": "pedido.criado",
+      "cabecalho": "Pedido recebido",
+      "corpo": "Olá, {{1}}. Recebemos o seu pedido #{{2}}, no valor de R$ {{3}}.\n\nO pagamento está pendente e a fatura vence em {{4}}. Os detalhes do pedido e as formas de pagamento estão na fatura, no link abaixo.",
+      "variaveis": [
+        "primeiro nome",
+        "número do pedido",
+        "valor (59,90)",
+        "vencimento (dd/mm)"
+      ],
+      "botao": {
+        "tipo": "URL",
+        "texto": "Ver fatura",
+        "url": "https://www.asaas.com/i/{{1}}",
+        "variavel": "id da fatura (fim do invoiceUrl do Asaas)"
+      },
+      "rodape": "Além do Lucro · Diogo Faria"
+    },
+    {
       "nome": "pedido_reservado",
       "id": "1681224503727502",
       "categoria": "UTILITY",
-      "evento": "pedido.criado",
+      "evento": null,
       "cabecalho": "Seu exemplar está reservado",
       "corpo": "Olá, {{1}}! Recebemos o pedido #{{2}} do livro Além do Lucro, no valor de R$ {{3}}.\n\nO exemplar fica separado para você até {{4}}. Para concluir, é só pagar pelo botão abaixo, por Pix, cartão ou boleto.",
       "variaveis": [
@@ -24,7 +45,8 @@
         "url": "https://www.asaas.com/i/{{1}}",
         "variavel": "id da fatura (fim do invoiceUrl do Asaas)"
       },
-      "rodape": "Além do Lucro · Diogo Faria"
+      "rodape": "Além do Lucro · Diogo Faria",
+      "obs": "Aprovado pela Meta como MARKETING (texto com urgência e convite a pagar). Substituído por pedido_recebido em 11/12/2026; não é mais enviado."
     },
     {
       "nome": "pagamento_lembrete",
