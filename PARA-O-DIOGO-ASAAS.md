@@ -1,10 +1,20 @@
 # Diogo: ligar o pagamento do Asaas no site
 
-Situação em 19/12/2026. O pagamento pelo Asaas já está programado: a página de compra cria a cobrança e leva o comprador à fatura do Asaas, onde ele paga com Pix, cartão ou boleto. Quando o Asaas avisa que o pagamento entrou, a etiqueta vai para o Melhor Envio e o cliente recebe os e-mails.
+**Atualização de 19/12/2026, fim do dia: o pagamento está no ar, na conta real do Asaas.**
 
-**Ainda não funciona no site**, porque a API (o "servidor de pagamento") não foi publicada e as chaves não foram cadastradas. Hoje, quem clica em comprar recebe um erro.
+- API publicada na Cloudflare (Worker `alem-do-lucro-api`), com banco D1 e rotas `eusoudiogofaria.com.br/api/*` e `www.eusoudiogofaria.com.br/api/*`.
+- Chave do Asaas (produção) e senha do webhook cadastradas como **Secret** no Worker.
+- Webhook do Asaas criado e ativo, apontando para `/api/webhook/asaas` (pagamento recebido, confirmado, vencido e estornado).
+- Site cadastrado em Minha Conta → Informações (sem isso o Asaas recusa a cobrança).
+- Preço: R$ 59,90, frete grátis para todo o Brasil. O Melhor Envio ficou **desligado** por enquanto: sem o `MELHORENVIO_TOKEN`, a compra não consulta frete e o pedido pago fica como "pago" para a equipe enviar por fora.
+- Testado pelo site: a compra cria o cliente e a cobrança e leva à fatura; o aviso de pagamento muda o pedido para "pago". Os dados de teste foram apagados.
 
-A conta do Asaas é sua, então esta parte precisa da sua autorização. As chaves ficam só com você: não mande por WhatsApp, e-mail nem chat.
+**Ainda falta:**
+- `N8N_TOKEN` como Secret no Worker, para os e-mails ao cliente saírem.
+- Conta bancária no Asaas (pendente de aprovação; sem ela não dá para sacar).
+- Uma compra real paga por Pix e estornada, para ver o aviso do Asaas chegar de verdade.
+
+O passo a passo abaixo fica como referência.
 
 ## 1. No painel do Asaas (você mesmo)
 
