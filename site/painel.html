@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Painel de vendas · Além do Lucro</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="assets/icones/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --creme: #F2ECE2; --creme-2: #E7DDCC; --papel: #FBF8F3; --grafite: #161412; --suave: #5B5148;
+      --bronze: #9A6A42; --bronze-escuro: #7A5232; --linha: #D9CDBA;
+      --verde: #2F6B45; --azul: #24507A; --vermelho: #A23B2A; --cinza: #7A716A;
+      --titulo: 'Anton', 'Arial Narrow', sans-serif;
+      --texto: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--creme); color: var(--grafite); font: 15px/1.45 var(--texto); -webkit-font-smoothing: antialiased; }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    [hidden] { display: none !important; }
+    .marca { font-family: var(--titulo); text-transform: uppercase; letter-spacing: .02em; font-size: 1.25rem; line-height: 1; }
+
+    /* entrar */
+    .entrar { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+    .entrar form { width: min(360px, 100%); background: var(--papel); border: 1px solid var(--linha); border-radius: 14px; padding: 28px; display: grid; gap: 14px; }
+    .entrar h1 { font-family: var(--titulo); font-weight: 400; text-transform: uppercase; font-size: 2rem; line-height: 1; margin: 6px 0 0; }
+    .entrar p { margin: 0; color: var(--suave); }
+
+    .campo { width: 100%; padding: 11px 13px; border: 1px solid var(--linha); border-radius: 9px; background: #fff; }
+    .campo:focus-visible, button:focus-visible, .chip:focus-visible { outline: 2px solid var(--bronze); outline-offset: 2px; }
+    .botao { border: 0; border-radius: 9px; padding: 11px 16px; background: var(--grafite); color: var(--creme); font-weight: 600; }
+    .botao:hover { background: #000; }
+    .botao--acento { background: var(--bronze); }
+    .botao--acento:hover { background: var(--bronze-escuro); }
+    .botao--leve { background: transparent; color: var(--grafite); border: 1px solid var(--linha); font-weight: 500; }
+    .botao--leve:hover { background: var(--creme-2); }
+    .botao:disabled { opacity: .55; cursor: default; }
+    .erro { color: var(--vermelho); font-weight: 500; }
+
+    /* painel */
+    .topo { position: sticky; top: 0; z-index: 2; background: var(--creme); border-bottom: 1px solid var(--linha); }
+    .topo__in { max-width: 1180px; margin: 0 auto; padding: 14px 20px; display: flex; align-items: center; gap: 12px; }
+    .topo__nome { flex: 1; display: flex; align-items: baseline; gap: 10px; }
+    .topo__nome span:last-child { color: var(--suave); }
+    .topo .botao { padding: 8px 13px; }
+    main { max-width: 1180px; margin: 0 auto; padding: 22px 20px 60px; }
+
+    .numeros { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 22px; }
+    .numero { background: var(--papel); border: 1px solid var(--linha); border-radius: 12px; padding: 16px 18px; }
+    .numero b { display: block; font-family: var(--titulo); font-weight: 400; font-size: 2.1rem; line-height: 1.05; font-variant-numeric: tabular-nums; }
+    .numero span { color: var(--suave); font-size: .875rem; }
+    .numero--alerta { background: var(--grafite); color: var(--creme); border-color: var(--grafite); }
+    .numero--alerta span { color: var(--creme-2); }
+
+    .filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
+    .chip { border: 1px solid var(--linha); background: transparent; border-radius: 999px; padding: 6px 12px; font-size: .875rem; }
+    .chip:hover { background: var(--creme-2); }
+    .chip[aria-pressed="true"] { background: var(--grafite); color: var(--creme); border-color: var(--grafite); }
+    .chip small { opacity: .7; margin-left: 4px; font-variant-numeric: tabular-nums; }
+    .filtros .busca { margin-left: auto; width: min(300px, 100%); padding: 8px 12px; }
+
+    .lista { background: var(--papel); border: 1px solid var(--linha); border-radius: 12px; overflow: hidden; }
+    .linha { display: grid; grid-template-columns: 112px 92px 1fr 170px 90px 20px; gap: 14px; align-items: center; padding: 13px 18px; border-top: 1px solid var(--linha); width: 100%; text-align: left; background: none; border-left: 0; border-right: 0; border-bottom: 0; }
+    .linha:first-child { border-top: 0; }
+    .linha:hover { background: #F6F1E9; }
+    .linha[aria-expanded="true"] { background: #F3ECE1; }
+    .linha__data { color: var(--suave); font-size: .875rem; font-variant-numeric: tabular-nums; }
+    .linha__num { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: .85rem; }
+    .linha__cliente { min-width: 0; }
+    .linha__cliente b { font-weight: 600; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .linha__cliente span { color: var(--suave); font-size: .875rem; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .linha__valor { text-align: right; font-variant-numeric: tabular-nums; }
+    .linha__seta { color: var(--suave); transition: transform .15s; }
+    .linha[aria-expanded="true"] .linha__seta { transform: rotate(90deg); }
+
+    .status { display: inline-flex; align-items: center; gap: 6px; font-size: .8125rem; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--creme-2); color: var(--suave); white-space: nowrap; }
+    .status::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    .status--pago, .status--separar { background: var(--grafite); color: #F5C79B; }
+    .status--enviado { background: #DCE6F0; color: var(--azul); }
+    .status--entregue { background: #DCEADF; color: var(--verde); }
+    .status--vencido, .status--reembolsado { background: #F1DDD7; color: var(--vermelho); }
+
+    .detalhe { padding: 6px 18px 20px; border-top: 1px dashed var(--linha); background: #F3ECE1; display: grid; grid-template-columns: 1fr 1fr 1.1fr; gap: 22px; }
+    .detalhe h3 { margin: 12px 0 6px; font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--suave); font-weight: 600; }
+    .detalhe p { margin: 0 0 4px; overflow-wrap: anywhere; }
+    .detalhe a { color: var(--bronze-escuro); }
+    .detalhe .acao { display: grid; gap: 8px; align-content: start; }
+    .detalhe .acao p { color: var(--suave); font-size: .875rem; }
+    .copiar { margin-top: 6px; padding: 6px 10px; font-size: .8125rem; }
+
+    .vazio { padding: 48px 20px; text-align: center; color: var(--suave); }
+    .rodape { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; color: var(--suave); font-size: .875rem; }
+    .aviso { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: var(--grafite); color: var(--creme); padding: 10px 16px; border-radius: 10px; font-weight: 500; box-shadow: 0 8px 30px rgba(0,0,0,.18); }
+
+    @media (max-width: 860px) {
+      .numeros { grid-template-columns: repeat(2, 1fr); }
+      .linha { grid-template-columns: 1fr auto; grid-template-areas: "cliente status" "data valor"; gap: 4px 12px; }
+      .linha__num, .linha__seta { display: none; }
+      .linha__cliente { grid-area: cliente; } .linha__status { grid-area: status; justify-self: end; }
+      .linha__data { grid-area: data; } .linha__valor { grid-area: valor; }
+      .detalhe { grid-template-columns: 1fr; gap: 4px; }
+      .filtros .busca { margin-left: 0; width: 100%; }
+      .topo__nome span:last-child { display: none; }
+      [data-baixar] { display: none; }
+      .linha__data { white-space: nowrap; }
+      .linha__status .status { white-space: normal; text-align: right; }
+    }
+  </style>
+</head>
+<body>
+
+<section class="entrar" data-tela="entrar" hidden>
+  <form data-entrar>
+    <span class="marca">Além do Lucro</span>
+    <h1>Painel de vendas</h1>
+    <p>Só para a equipe. Entre com a senha do painel.</p>
+    <input class="campo" id="senha" name="senha" type="password" autocomplete="current-password" placeholder="Senha" aria-label="Senha do painel" required>
+    <p class="erro" data-erro-entrar hidden></p>
+    <button class="botao botao--acento" type="submit">Entrar</button>
+  </form>
+</section>
+
+<div data-tela="painel" hidden>
+  <header class="topo">
+    <div class="topo__in">
+      <div class="topo__nome"><span class="marca">Além do Lucro</span><span>Vendas do livro</span></div>
+      <button class="botao botao--leve" type="button" data-baixar>Baixar planilha</button>
+      <button class="botao botao--leve" type="button" data-atualizar>Atualizar</button>
+      <button class="botao botao--leve" type="button" data-sair>Sair</button>
+    </div>
+  </header>
+  <main>
+    <div class="numeros">
+      <div class="numero numero--alerta"><b data-n="enviar">–</b><span>pagos para enviar</span></div>
+      <div class="numero"><b data-n="vendidos">–</b><span>livros vendidos</span></div>
+      <div class="numero"><b data-n="receita">–</b><span>recebido (bruto, antes das taxas)</span></div>
+      <div class="numero"><b data-n="aguardando">–</b><span>aguardando pagamento</span></div>
+    </div>
+
+    <div class="filtros" role="group" aria-label="Filtrar pedidos">
+      <button class="chip" type="button" data-filtro="" aria-pressed="true">Todos</button>
+      <button class="chip" type="button" data-filtro="enviar">Para enviar <small data-c="enviar"></small></button>
+      <button class="chip" type="button" data-filtro="aguardando">Aguardando pagamento <small data-c="aguardando"></small></button>
+      <button class="chip" type="button" data-filtro="enviado">Enviados <small data-c="enviado"></small></button>
+      <button class="chip" type="button" data-filtro="entregue">Entregues <small data-c="entregue"></small></button>
+      <button class="chip" type="button" data-filtro="vencido">Vencidos <small data-c="vencido"></small></button>
+      <button class="chip" type="button" data-filtro="reembolsado">Reembolsados <small data-c="reembolsado"></small></button>
+      <input class="campo busca" type="search" placeholder="Buscar nome, e-mail, CPF ou nº" aria-label="Buscar pedidos" data-busca>
+    </div>
+
+    <div class="lista" data-lista></div>
+    <div class="rodape"><span data-contagem></span><span data-hora></span></div>
+  </main>
+</div>
+
+<div class="aviso" role="status" data-aviso hidden></div>
+
+<script>
+(() => {
+  const API = '/api/painel';
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const brl = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const quando = (s, comHora = true) => {
+    if (!s) return '';
+    const d = new Date(s.replace(' ', 'T') + 'Z'); // o banco guarda em UTC
+    return d.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: '2-digit', ...(comHora ? { hour: '2-digit', minute: '2-digit' } : {}) });
+  };
+  const cpfFmt = (c) => (c || '').replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4');
+  const STATUS = {
+    aguardando: 'Aguardando pagamento', vencido: 'Fatura vencida', pago: 'Pago · enviar', separar: 'Pago · etiqueta pronta',
+    enviado: 'Enviado', entregue: 'Entregue', reembolsado: 'Reembolsado',
+  };
+
+  // monta elementos sem innerHTML (os dados vêm de compradores)
+  function el(tag, attrs = {}, ...filhos) {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v == null || v === false) continue;
+      if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : v);
+    }
+    for (const f of filhos.flat()) if (f != null && f !== false) e.append(f instanceof Node ? f : String(f));
+    return e;
+  }
+
+  let estado = { filtro: '', q: '', pedidos: [], aberto: null };
+
+  function tela(nome) { $$('[data-tela]').forEach((t) => { t.hidden = t.dataset.tela !== nome; }); }
+
+  let avisoTimer;
+  function avisar(msg) {
+    const a = $('[data-aviso]'); a.textContent = msg; a.hidden = false;
+    clearTimeout(avisoTimer); avisoTimer = setTimeout(() => { a.hidden = true; }, 3200);
+  }
+
+  async function api(caminho, opcoes = {}) {
+    const r = await fetch(API + caminho, { credentials: 'same-origin', headers: { 'content-type': 'application/json' }, ...opcoes });
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 401 && caminho !== '/entrar') { tela('entrar'); throw new Error(d.erro || 'Entre com a senha.'); }
+    if (!r.ok) throw new Error(d.erro || 'Não deu certo. Tente de novo.');
+    return d;
+  }
+
+  async function carregar() {
+    const qs = new URLSearchParams();
+    if (estado.filtro) qs.set('status', estado.filtro);
+    if (estado.q) qs.set('q', estado.q);
+    const d = await api('/pedidos' + (qs.toString() ? '?' + qs : ''));
+    tela('painel');
+    estado.pedidos = d.pedidos;
+    const r = d.resumo, ps = r.por_status || {};
+    $('[data-n="enviar"]').textContent = r.enviar;
+    $('[data-n="vendidos"]').textContent = r.vendidos;
+    $('[data-n="receita"]').textContent = brl(r.receita);
+    $('[data-n="aguardando"]').textContent = r.aguardando;
+    const cont = { enviar: r.enviar, aguardando: ps.aguardando, enviado: ps.enviado, entregue: ps.entregue, vencido: ps.vencido, reembolsado: ps.reembolsado };
+    $$('[data-c]').forEach((s) => { s.textContent = cont[s.dataset.c] || ''; });
+    $('[data-contagem]').textContent = d.pedidos.length === 1 ? '1 pedido' : `${d.pedidos.length} pedidos` + (d.pedidos.length === 300 ? ' (os 300 mais recentes)' : '');
+    $('[data-hora]').textContent = 'Atualizado às ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    desenhar();
+  }
+
+  function enderecoTexto(p) {
+    const e = p.endereco || {};
+    return [`${e.rua || ''}, ${e.numero || ''}${e.complemento ? ' · ' + e.complemento : ''}`, `${e.bairro || ''} · ${e.cidade || ''}/${e.uf || ''}`, `CEP ${(e.cep || '').replace(/^(\d{5})(\d{3})$/, '$1-$2')}`].join('\n');
+  }
+
+  function detalhe(p) {
+    const copiar = () => {
+      navigator.clipboard.writeText(`${p.nome}\n${enderecoTexto(p)}`).then(() => avisar('Endereço copiado.'), () => avisar('Não consegui copiar.'));
+    };
+    const acao = el('div', { class: 'acao' });
+    if (p.status === 'pago' || p.status === 'separar') {
+      const campo = el('input', { class: 'campo', placeholder: 'Código de rastreio (ex.: AB123456789BR)', 'aria-label': 'Código de rastreio', autocomplete: 'off' });
+      const botao = el('button', { class: 'botao botao--acento', type: 'button' }, 'Marcar como enviado');
+      botao.addEventListener('click', async () => {
+        const codigo = campo.value.trim();
+        if (codigo.replace(/\s/g, '').length < 8) { avisar('Digite o código de rastreio.'); campo.focus(); return; }
+        if (!confirm(`Marcar o pedido #${p.numero} como enviado?\n${p.nome} recebe agora o e-mail com o rastreio ${codigo.toUpperCase()}.`)) return;
+        botao.disabled = true;
+        try { await api(`/pedidos/${p.id}/enviado`, { method: 'POST', body: JSON.stringify({ rastreio: codigo }) }); avisar('Marcado como enviado. O cliente vai receber o e-mail.'); await carregar(); }
+        catch (e) { avisar(e.message); botao.disabled = false; }
+      });
+      acao.append(el('h3', {}, 'Enviar'), el('p', {}, 'Depois de postar nos Correios, digite o código. O cliente recebe o rastreio por e-mail.'), campo, botao);
+    } else if (p.status === 'enviado') {
+      const botao = el('button', { class: 'botao', type: 'button' }, 'Marcar como entregue');
+      botao.addEventListener('click', async () => {
+        if (!confirm(`Confirmar a entrega do pedido #${p.numero}?\n${p.nome} recebe o e-mail de entrega.`)) return;
+        botao.disabled = true;
+        try { await api(`/pedidos/${p.id}/entregue`, { method: 'POST' }); avisar('Marcado como entregue.'); await carregar(); }
+        catch (e) { avisar(e.message); botao.disabled = false; }
+      });
+      acao.append(el('h3', {}, 'Entrega'), el('p', {}, 'Quando o rastreio mostrar "entregue", confirme aqui.'), botao);
+    } else if (p.status === 'aguardando' || p.status === 'vencido') {
+      acao.append(el('h3', {}, 'Pagamento'), el('p', {}, p.status === 'vencido' ? 'A fatura venceu sem pagamento.' : `Fatura vence em ${p.vencimento ? p.vencimento.split('-').reverse().join('/') : '—'}. O cliente já recebeu o link e um lembrete.`));
+    } else {
+      acao.append(el('h3', {}, 'Situação'), el('p', {}, STATUS[p.status] || p.status));
+    }
+
+    return el('div', { class: 'detalhe', id: 'd-' + p.id },
+      el('div', {},
+        el('h3', {}, 'Comprador'),
+        el('p', {}, p.nome), el('p', {}, el('a', { href: 'mailto:' + p.email }, p.email)),
+        el('p', {}, p.celular ? el('a', { href: 'https://wa.me/55' + p.celular.replace(/\D/g, ''), target: '_blank', rel: 'noopener' }, p.celular) : '—'),
+        el('p', {}, 'CPF ' + cpfFmt(p.cpf)),
+      ),
+      el('div', {},
+        el('h3', {}, 'Entrega'),
+        el('p', { style: 'white-space:pre-line' }, enderecoTexto(p)),
+        el('button', { class: 'botao botao--leve copiar', type: 'button', onclick: copiar }, 'Copiar nome e endereço'),
+        el('h3', {}, 'Pedido'),
+        el('p', {}, `#${p.numero} · ${brl(p.valor_total)} · feito em ${quando(p.criado_em)}`),
+        p.pago_em ? el('p', {}, 'Pago em ' + quando(p.pago_em)) : null,
+        p.rastreio ? el('p', {}, 'Rastreio ', el('a', { href: p.rastreio_url, target: '_blank', rel: 'noopener' }, p.rastreio)) : null,
+        p.entregue_em ? el('p', {}, 'Entregue em ' + quando(p.entregue_em, false)) : null,
+        p.pagamento_url ? el('p', {}, el('a', { href: p.pagamento_url, target: '_blank', rel: 'noopener' }, 'Ver fatura no Asaas')) : null,
+      ),
+      acao,
+    );
+  }
+
+  function desenhar() {
+    const lista = $('[data-lista]');
+    lista.replaceChildren();
+    if (!estado.pedidos.length) {
+      lista.append(el('div', { class: 'vazio' }, estado.q || estado.filtro ? 'Nenhum pedido com esse filtro.' : 'Nenhum pedido ainda. As vendas aparecem aqui assim que alguém fizer o checkout.'));
+      return;
+    }
+    for (const p of estado.pedidos) {
+      const aberto = estado.aberto === p.id;
+      const linha = el('button', { class: 'linha', type: 'button', 'aria-expanded': String(aberto), 'aria-controls': 'd-' + p.id },
+        el('span', { class: 'linha__data' }, quando(p.criado_em)),
+        el('span', { class: 'linha__num' }, '#' + p.numero),
+        el('span', { class: 'linha__cliente' }, el('b', {}, p.nome), el('span', {}, p.email)),
+        el('span', { class: 'linha__status' }, el('span', { class: 'status status--' + p.status }, STATUS[p.status] || p.status)),
+        el('span', { class: 'linha__valor' }, brl(p.valor_total)),
+        el('span', { class: 'linha__seta', 'aria-hidden': 'true' }, '›'),
+      );
+      linha.addEventListener('click', () => { estado.aberto = aberto ? null : p.id; desenhar(); });
+      lista.append(linha);
+      if (aberto) lista.append(detalhe(p));
+    }
+  }
+
+  function baixar() {
+    const col = ['numero', 'criado_em', 'status', 'nome', 'email', 'celular', 'cpf', 'valor_total', 'pago_em', 'rastreio', 'endereco'];
+    const cel = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const linhas = estado.pedidos.map((p) => col.map((c) => cel(c === 'endereco' ? enderecoTexto(p).replace(/\n/g, ' · ') : c === 'status' ? STATUS[p.status] || p.status : c === 'valor_total' ? String(p.valor_total).replace('.', ',') : c.endsWith('_em') ? quando(p[c]) : p[c])).join(';'));
+    const csv = '\ufeff' + [col.join(';'), ...linhas].join('\r\n');
+    const a = el('a', { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })), download: `pedidos-${new Date().toISOString().slice(0, 10)}.csv` });
+    a.click(); URL.revokeObjectURL(a.href);
+  }
+
+  $('[data-entrar]').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const erro = $('[data-erro-entrar]'); erro.hidden = true;
+    const botao = $('[data-entrar] button'); botao.disabled = true;
+    try { await api('/entrar', { method: 'POST', body: JSON.stringify({ senha: $('#senha').value }) }); $('#senha').value = ''; await carregar(); }
+    catch (e) { erro.textContent = e.message; erro.hidden = false; }
+    finally { botao.disabled = false; }
+  });
+  $('[data-sair]').addEventListener('click', async () => { await api('/sair', { method: 'POST' }).catch(() => {}); tela('entrar'); $('#senha').focus(); });
+  $('[data-atualizar]').addEventListener('click', () => carregar().then(() => avisar('Lista atualizada.'), (e) => avisar(e.message)));
+  $('[data-baixar]').addEventListener('click', baixar);
+  $$('[data-filtro]').forEach((b) => b.addEventListener('click', () => {
+    estado.filtro = b.dataset.filtro; estado.aberto = null;
+    $$('[data-filtro]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    carregar().catch((e) => avisar(e.message));
+  }));
+  let buscaTimer;
+  $('[data-busca]').addEventListener('input', (ev) => {
+    clearTimeout(buscaTimer);
+    buscaTimer = setTimeout(() => { estado.q = ev.target.value.trim(); carregar().catch((e) => avisar(e.message)); }, 300);
+  });
+  // a cada 2 minutos, se a aba estiver aberta e nenhum pedido aberto
+  setInterval(() => { if (!document.hidden && !estado.aberto && !$('[data-tela="painel"]').hidden) carregar().catch(() => {}); }, 120000);
+
+  carregar().catch(() => { tela('entrar'); $('#senha').focus(); });
+})();
+</script>
+</body>
+</html>

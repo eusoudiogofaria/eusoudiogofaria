@@ -15,6 +15,13 @@
 // O e-book é vendido só no Kindle (Amazon); esta API não vende nem entrega PDF.
 //   POST /api/lead               { email, soma, fragil }        → guarda o lead (com consentimento)
 //
+// Painel de vendas (site/painel.html), protegido pela senha do secret PAINEL_SENHA:
+//   POST /api/painel/entrar      { senha }                       → cookie de sessão (12 h)
+//   POST /api/painel/sair
+//   GET  /api/painel/pedidos     ?status=&q=                     → { resumo, pedidos }
+//   POST /api/painel/pedidos/:id/enviado  { rastreio }           → status enviado + e-mail ao cliente
+//   POST /api/painel/pedidos/:id/entregue                        → status entregue + e-mail ao cliente
+//
 // Preços e frete são SEMPRE recalculados aqui; nada que vem do navegador é usado como valor.
 
 import { soDigitos, round2, emailValido, cpfValido, iguaisSeguro } from './util.js';
@@ -44,6 +51,7 @@ export default {
       else if (url.pathname === '/api/webhook/melhorenvio' && req.method === 'POST') res = await webhookMelhorEnvio(req, env, ctx);
       else if (url.pathname.startsWith('/api/interno/pedido/') && req.method === 'GET') res = await pedidoInterno(req, env, url.pathname.split('/').pop());
       else if (url.pathname === '/api/lead' && req.method === 'POST') res = await lead(req, env, ctx);
+      else if (url.pathname.startsWith('/api/painel/')) { res = await painel(req, env, ctx, url); res.headers.set('cache-control', 'no-store'); }
       else res = json({ erro: 'Rota não encontrada.' }, 404);
       for (const [k, v] of Object.entries(cors)) res.headers.set(k, v);
       return res;
@@ -199,6 +207,96 @@ async function prepararEnvio(env, pedido) {
     options: { insurance_value: pedido.valor_livro, receipt: false, own_hand: false, reverse: false, non_commercial: env.DECLARACAO_CONTEUDO === '1', tags: [{ tag: pedido.id.slice(0, 8) }] },
   });
   await env.DB.prepare("UPDATE pedidos SET status = 'separar', me_cart_id = ?2 WHERE id = ?1").bind(pedido.id, r.id || null).run();
+}
+
+// ---------------------------------------------------------------- painel de vendas
+// Entrar gera um cookie assinado (HMAC com a própria senha) que vale 12 h.
+// Trocar a senha (npx wrangler secret put PAINEL_SENHA) derruba todas as sessões abertas.
+const PAINEL_HORAS = 12;
+// pedidos que contam como venda (pagos, em qualquer etapa da entrega)
+const VENDIDOS = ['pago', 'separar', 'enviado', 'entregue'];
+
+async function painel(req, env, ctx, url) {
+  const rota = url.pathname.slice('/api/painel'.length);
+  if (rota === '/entrar' && req.method === 'POST') {
+    if (!env.PAINEL_SENHA) return json({ erro: 'Painel ainda não configurado: falta a senha (PAINEL_SENHA).' }, 503);
+    const { senha } = await req.json().catch(() => ({}));
+    if (!iguaisSeguro(String(senha || ''), env.PAINEL_SENHA)) {
+      await new Promise((ok) => setTimeout(ok, 800)); // atrasa quem tenta adivinhar
+      return json({ erro: 'Senha incorreta.' }, 401);
+    }
+    const exp = Date.now() + PAINEL_HORAS * 3600e3;
+    return json({ ok: true }, 200, { 'set-cookie': cookiePainel(`${exp}.${await assinaturaPainel(env, exp)}`, PAINEL_HORAS * 3600) });
+  }
+  if (rota === '/sair' && req.method === 'POST') return json({ ok: true }, 200, { 'set-cookie': cookiePainel('', 0) });
+  if (!(await painelAutorizado(req, env))) return json({ erro: 'Entre com a senha.' }, 401);
+
+  if (rota === '/pedidos' && req.method === 'GET') {
+    const status = url.searchParams.get('status') || '';
+    const q = (url.searchParams.get('q') || '').trim().toLowerCase().slice(0, 80);
+    const filtros = [];
+    const args = [];
+    if (status === 'vendidos') filtros.push(`status IN (${VENDIDOS.map((s) => `'${s}'`).join(',')})`);
+    else if (status === 'enviar') filtros.push("status IN ('pago','separar')");
+    else if (status) { args.push(status); filtros.push(`status = ?${args.length}`); }
+    if (q) {
+      args.push(`%${q}%`);
+      const n = args.length;
+      const cpf = soDigitos(q);
+      let cond = `lower(nome) LIKE ?${n} OR lower(email) LIKE ?${n} OR lower(id) LIKE ?${n} OR lower(COALESCE(rastreio,'')) LIKE ?${n}`;
+      if (cpf.length >= 3) { args.push(`%${cpf}%`); cond += ` OR cpf LIKE ?${args.length}`; }
+      filtros.push(`(${cond})`);
+    }
+    const where = filtros.length ? 'WHERE ' + filtros.join(' AND ') : '';
+    const lista = await env.DB.prepare(`SELECT * FROM pedidos ${where} ORDER BY criado_em DESC, rowid DESC LIMIT 300`).bind(...args).all();
+    const grupos = await env.DB.prepare('SELECT status, count(*) AS n, COALESCE(sum(valor_total), 0) AS total FROM pedidos GROUP BY status').bind().all();
+    const por = Object.fromEntries(grupos.results.map((g) => [g.status, g]));
+    const soma = (lista, campo) => round2(lista.reduce((t, s) => t + Number(por[s]?.[campo] || 0), 0));
+    return json({
+      resumo: {
+        vendidos: soma(VENDIDOS, 'n'), receita: soma(VENDIDOS, 'total'),
+        enviar: soma(['pago', 'separar'], 'n'), aguardando: soma(['aguardando'], 'n'),
+        por_status: Object.fromEntries(grupos.results.map((g) => [g.status, g.n])),
+      },
+      pedidos: lista.results.map((p) => ({ ...dadosPedido(p), cpf: p.cpf, criado_em: p.criado_em, entregue_em: p.entregue_em })),
+    });
+  }
+
+  const m = rota.match(/^\/pedidos\/([\w-]{8,40})\/(enviado|entregue)$/);
+  if (m && req.method === 'POST') {
+    const [, id, acao] = m;
+    let r;
+    if (acao === 'enviado') {
+      const { rastreio } = await req.json().catch(() => ({}));
+      const codigo = String(rastreio || '').replace(/\s/g, '').toUpperCase().slice(0, 40);
+      if (codigo.length < 8) return json({ erro: 'Informe o código de rastreio dos Correios.' }, 400);
+      r = await env.DB.prepare("UPDATE pedidos SET status = 'enviado', rastreio = ?2 WHERE id = ?1 AND status IN ('pago','separar')").bind(id, codigo).run();
+    } else {
+      r = await env.DB.prepare("UPDATE pedidos SET status = 'entregue', entregue_em = datetime('now') WHERE id = ?1 AND status = 'enviado'").bind(id).run();
+    }
+    if (!r.meta.changes) return json({ erro: 'Esse pedido já não está nessa etapa. Atualize a lista.' }, 409);
+    ctx.waitUntil(notificarPedido(env, acao === 'enviado' ? 'pedido.enviado' : 'pedido.entregue', id));
+    const p = await env.DB.prepare('SELECT * FROM pedidos WHERE id = ?1').bind(id).first();
+    return json({ pedido: { ...dadosPedido(p), cpf: p.cpf, criado_em: p.criado_em, entregue_em: p.entregue_em } });
+  }
+  return json({ erro: 'Rota não encontrada.' }, 404);
+}
+
+async function assinaturaPainel(env, exp) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(env.PAINEL_SENHA), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode('painel:' + exp)));
+  return btoa(String.fromCharCode(...sig)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+async function painelAutorizado(req, env) {
+  if (!env.PAINEL_SENHA) return false;
+  const m = (req.headers.get('cookie') || '').match(/(?:^|;\s*)painel=(\d+)\.([\w-]+)/);
+  if (!m || Number(m[1]) < Date.now()) return false;
+  return iguaisSeguro(m[2], await assinaturaPainel(env, m[1]));
+}
+
+function cookiePainel(valor, maxAge) {
+  return `painel=${valor}; Path=/api/painel; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Strict`;
 }
 
 // ---------------------------------------------------------------- lead

@@ -76,6 +76,12 @@ Zona `eusoudiogofaria.com.br` criada em 19/12/2026 na Cloudflare do Diogo (conta
 
 Falta: trocar os servidores DNS no registro.br de `ns1/ns2.dns-parking.com` para `greg.ns.cloudflare.com` e `thea.ns.cloudflare.com`. Quando a zona ficar ativa, mudar a emissora do certificado para **Google Trust Services** (aceita por aparelhos antigos). Depois disso, registro novo no domínio se cria na Cloudflare, não na Hostinger.
 
+## Painel de vendas
+
+`https://www.eusoudiogofaria.com.br/painel`: lista de pedidos com status, busca (nome, e-mail, CPF, nº), resumo (pagos para enviar, vendidos, valor bruto recebido, aguardando pagamento), endereço para copiar, link da fatura no Asaas e planilha (CSV). Enquanto o Melhor Envio está desligado, o envio é manual: postou nos Correios, abra o pedido, digite o rastreio e clique em **Marcar como enviado** (o cliente recebe o e-mail com o rastreio). Quando o rastreio mostrar entregue, **Marcar como entregue** (e-mail de entrega e, 10 dias depois, o de acompanhamento da leitura).
+
+A senha fica no secret `PAINEL_SENHA` do Worker (`npx wrangler secret put PAINEL_SENHA`, na pasta `api`). A sessão dura 12 h; trocar a senha derruba todas. A página não aparece no Google (`noindex`) e não tem dado nenhum sem a senha: os pedidos só vêm da API depois do login.
+
 ## Movimento (GSAP)
 
 `site/assets/vendor/` traz GSAP 3.15 (com ScrollTrigger e SplitText, licença gratuita) e Lenis 1.3 (rolagem suave, só no computador). O movimento todo está em `site/assets/js/movimento.js`:

@@ -5,3 +5,4 @@ ASAAS_WEBHOOK_TOKEN=        # o mesmo token digitado ao criar o webhook no paine
 MELHORENVIO_TOKEN=
 MELHORENVIO_WEBHOOK_SECRET= # o "secret" do app no Melhor Envio (assina os webhooks de rastreio)
 N8N_TOKEN=                  # o mesmo LOJA_N8N_TOKEN do /opt/stack/.env na VPS
+PAINEL_SENHA=               # senha do painel de vendas (eusoudiogofaria.com.br/painel); trocar derruba as sessões abertas
