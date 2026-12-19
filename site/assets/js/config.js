@@ -1,5 +1,5 @@
 // Configuração da loja. Tudo o que precisa ser confirmado antes do lançamento está aqui.
-// ⚠️ PREÇOS DE EXEMPLO: substituir pelos valores definidos com o Diogo.
+// Preço confirmado: R$ 59,90 com frete grátis (o mesmo PRECO_IMPRESSO de api/wrangler.toml).
 window.ADL_CONFIG = {
   precos: {
     impresso: 59.9, // R$ — preço com desconto (o que o comprador paga)

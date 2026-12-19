@@ -78,6 +78,7 @@ async function frete(req, env) {
   const { cep } = await req.json();
   const c = soDigitos(cep);
   if (c.length !== 8) return json({ erro: 'CEP inválido.' }, 400);
+  if (!env.MELHORENVIO_TOKEN) return json({ erro: 'Cotação de frete indisponível.' }, 503);
   return json({ opcoes: await cotarFrete(env, c) });
 }
 
@@ -90,9 +91,11 @@ async function checkout(req, env, ctx) {
   const end = p.endereco || {};
   end.cep = soDigitos(end.cep);
   if (end.cep.length !== 8 || !end.rua || !end.numero || !end.cidade || !/^[A-Z]{2}$/.test(end.uf || '')) return json({ erro: 'Confira o endereço de entrega.' }, 400);
-  // confere se os Correios entregam no CEP antes de cobrar (o frete é por conta da loja)
-  const opcoes = await cotarFrete(env, end.cep);
-  if (!opcoes.length) return json({ erro: 'Não encontramos entrega dos Correios para esse CEP. Confira o número.' }, 400);
+  // com o Melhor Envio ligado, confere se os Correios entregam no CEP antes de cobrar (o frete é por conta da loja)
+  if (env.MELHORENVIO_TOKEN) {
+    const opcoes = await cotarFrete(env, end.cep);
+    if (!opcoes.length) return json({ erro: 'Não encontramos entrega dos Correios para esse CEP. Confira o número.' }, 400);
+  }
 
   const total = round2(Number(env.PRECO_IMPRESSO));
   const id = crypto.randomUUID();
@@ -128,7 +131,8 @@ async function webhookAsaas(req, env, ctx) {
   // cada transição só acontece uma vez (o Asaas pode repetir o mesmo evento)
   if (['PAYMENT_CONFIRMED', 'PAYMENT_RECEIVED'].includes(ev.event)) {
     const r = await env.DB.prepare("UPDATE pedidos SET status = 'pago', pago_em = datetime('now') WHERE id = ?1 AND status IN ('aguardando','vencido')").bind(pedido.id).run();
-    if (r.meta.changes) ctx.waitUntil(prepararEnvio(env, pedido).finally(() => notificarPedido(env, 'pedido.pago', pedido.id)));
+    // sem o Melhor Envio, o pedido fica 'pago' e a equipe envia por fora
+    if (r.meta.changes) ctx.waitUntil((env.MELHORENVIO_TOKEN ? prepararEnvio(env, pedido) : Promise.resolve()).finally(() => notificarPedido(env, 'pedido.pago', pedido.id)));
   } else if (ev.event === 'PAYMENT_OVERDUE') {
     const r = await env.DB.prepare("UPDATE pedidos SET status = 'vencido' WHERE id = ?1 AND status = 'aguardando'").bind(pedido.id).run();
     if (r.meta.changes) ctx.waitUntil(notificarPedido(env, 'pagamento.vencido', pedido.id));

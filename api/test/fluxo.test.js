@@ -42,7 +42,7 @@ function ambiente() {
   const env = {
     DB: d1(), PRECO_IMPRESSO: '59.90', SITE_URL: 'https://www.eusoudiogofaria.com.br', REMETENTE_CEP: '20000000',
     ASAAS_WEBHOOK_TOKEN: 'tok-asaas', N8N_WEBHOOK_URL: 'https://n8n.test/webhook/loja', N8N_TOKEN: 'tok-n8n',
-    MELHORENVIO_WEBHOOK_SECRET: 'segredo-me',
+    MELHORENVIO_WEBHOOK_SECRET: 'segredo-me', MELHORENVIO_TOKEN: 'tok-me',
   };
   const pendentes = [];
   const ctx = { waitUntil: (p) => pendentes.push(p) };
@@ -125,4 +125,21 @@ test('lead do balanço vai para o n8n com o capítulo e a página', async () => 
   const { chamar, eventos } = ambiente();
   await chamar('/api/lead', { body: { email: 'Leitor@Exemplo.com', soma: 14, fragil: 'saude' } });
   assert.deepEqual(eventos[0], { evento: 'lead.balanco', dados: { email: 'leitor@exemplo.com', soma: 14, fragil_nome: 'Saúde física', fragil_pagina: 58 } });
+});
+
+test('sem Melhor Envio: cobra sem cotar frete e o pedido pago fica para envio manual', async () => {
+  const { env, chamar, eventos, chamadas } = ambiente();
+  delete env.MELHORENVIO_TOKEN;
+  const c = await chamar('/api/checkout', { body: {
+    cliente: { nome: 'Ana Teste', email: 'ana@teste.com', cpf: '529.982.247-25', celular: '(21) 99999-0000' },
+    endereco: { cep: '20040-020', rua: 'Rua A', numero: '10', bairro: 'Centro', cidade: 'Rio de Janeiro', uf: 'RJ' },
+  } });
+  assert.equal(c.status, 200);
+  assert.equal(c.json.pagamentoUrl, 'https://asaas.test/i/1');
+  const pg = await chamar('/api/webhook/asaas', { headers: { 'asaas-access-token': 'tok-asaas' }, body: { event: 'PAYMENT_RECEIVED', payment: { externalReference: c.json.pedido } } });
+  assert.equal(pg.status, 200);
+  assert.ok(!chamadas.some((x) => x.u.includes('melhorenvio')), 'não chama o Melhor Envio');
+  const p = await env.DB.prepare('SELECT status FROM pedidos WHERE id = ?1').bind(c.json.pedido).first();
+  assert.equal(p.status, 'pago');
+  assert.deepEqual(eventos.map((e) => e.evento), ['pedido.criado', 'pedido.pago']);
 });
