@@ -79,7 +79,7 @@
     .status { display: inline-flex; align-items: center; gap: 6px; font-size: .8125rem; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--creme-2); color: var(--suave); white-space: nowrap; }
     .status::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
     .status--pago, .status--separar { background: var(--grafite); color: #F5C79B; }
-    .status--enviado { background: #DCE6F0; color: var(--azul); }
+    .status--enviado, .status--transportadora { background: #DCE6F0; color: var(--azul); }
     .status--entregue { background: #DCEADF; color: var(--verde); }
     .status--vencido, .status--reembolsado { background: #F1DDD7; color: var(--vermelho); }
 
@@ -91,6 +91,28 @@
     .detalhe .acao p { color: var(--suave); font-size: .875rem; }
     .copiar { margin-top: 6px; padding: 6px 10px; font-size: .8125rem; }
 
+    .abas { display: flex; gap: 4px; margin-bottom: 20px; border-bottom: 1px solid var(--linha); }
+    .aba { border: 0; background: none; padding: 10px 14px; font-weight: 600; color: var(--suave); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+    .aba[aria-selected="true"] { color: var(--grafite); border-bottom-color: var(--bronze); }
+    .aba small { font-weight: 600; background: var(--bronze); color: var(--creme); border-radius: 999px; padding: 1px 7px; margin-left: 4px; font-size: .75rem; }
+    .aba small:empty { display: none; }
+    .cartoes { display: grid; grid-template-columns: 1.3fr 1fr; gap: 12px; margin-bottom: 18px; }
+    .cartao { background: var(--papel); border: 1px solid var(--linha); border-radius: 12px; padding: 18px 20px; display: grid; gap: 10px; align-content: start; }
+    .cartao h2 { margin: 0; font-size: 1.05rem; }
+    .cartao p { margin: 0; color: var(--suave); }
+    .cartao--escuro { background: var(--grafite); border-color: var(--grafite); color: var(--creme); }
+    .cartao--escuro p { color: var(--creme-2); }
+    .cartao--escuro h2 b { font-family: var(--titulo); font-weight: 400; font-size: 1.6rem; margin-right: 6px; }
+    .em-linha { display: flex; gap: 8px; }
+    .em-linha .campo { flex: 1; }
+    .remessa { display: grid; grid-template-columns: 70px 130px 1fr auto; gap: 14px; align-items: center; padding: 13px 18px; border-top: 1px solid var(--linha); }
+    .remessa:first-child { border-top: 0; }
+    .remessa__num { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-weight: 600; }
+    .remessa__info b { font-weight: 600; }
+    .remessa__info span { display: block; color: var(--suave); font-size: .875rem; overflow-wrap: anywhere; }
+    .remessa__acoes { display: flex; gap: 8px; }
+    .remessa__acoes .botao { padding: 7px 11px; font-size: .875rem; text-decoration: none; }
+    .ok { color: var(--verde); } .pendente { color: var(--vermelho); }
     .vazio { padding: 48px 20px; text-align: center; color: var(--suave); }
     .rodape { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; color: var(--suave); font-size: .875rem; }
     .aviso { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: var(--grafite); color: var(--creme); padding: 10px 16px; border-radius: 10px; font-weight: 500; box-shadow: 0 8px 30px rgba(0,0,0,.18); }
@@ -104,6 +126,9 @@
       .detalhe { grid-template-columns: 1fr; gap: 4px; }
       .filtros .busca { margin-left: 0; width: 100%; }
       .topo__nome span:last-child { display: none; }
+      .cartoes { grid-template-columns: 1fr; }
+      .remessa { grid-template-columns: 1fr; gap: 6px; }
+      .em-linha { flex-direction: column; }
       [data-baixar] { display: none; }
       .linha__data { white-space: nowrap; }
       .linha__status .status { white-space: normal; text-align: right; }
@@ -133,8 +158,14 @@
     </div>
   </header>
   <main>
+    <nav class="abas" role="tablist" aria-label="Seções do painel">
+      <button class="aba" type="button" role="tab" aria-selected="true" data-aba="pedidos">Pedidos</button>
+      <button class="aba" type="button" role="tab" aria-selected="false" data-aba="remessas">Remessas da transportadora <small data-pend-aba></small></button>
+    </nav>
+
+    <section data-secao="pedidos">
     <div class="numeros">
-      <div class="numero numero--alerta"><b data-n="enviar">–</b><span>pagos para enviar</span></div>
+      <div class="numero numero--alerta"><b data-n="enviar">–</b><span>pagos aguardando envio</span></div>
       <div class="numero"><b data-n="vendidos">–</b><span>livros vendidos</span></div>
       <div class="numero"><b data-n="receita">–</b><span>recebido (bruto, antes das taxas)</span></div>
       <div class="numero"><b data-n="aguardando">–</b><span>aguardando pagamento</span></div>
@@ -144,6 +175,7 @@
       <button class="chip" type="button" data-filtro="" aria-pressed="true">Todos</button>
       <button class="chip" type="button" data-filtro="enviar">Para enviar <small data-c="enviar"></small></button>
       <button class="chip" type="button" data-filtro="aguardando">Aguardando pagamento <small data-c="aguardando"></small></button>
+      <button class="chip" type="button" data-filtro="transportadora">Com a transportadora <small data-c="transportadora"></small></button>
       <button class="chip" type="button" data-filtro="enviado">Enviados <small data-c="enviado"></small></button>
       <button class="chip" type="button" data-filtro="entregue">Entregues <small data-c="entregue"></small></button>
       <button class="chip" type="button" data-filtro="vencido">Vencidos <small data-c="vencido"></small></button>
@@ -153,6 +185,27 @@
 
     <div class="lista" data-lista></div>
     <div class="rodape"><span data-contagem></span><span data-hora></span></div>
+    </section>
+
+    <section data-secao="remessas" hidden>
+      <div class="cartoes">
+        <form class="cartao" data-config>
+          <h2>E-mail da transportadora</h2>
+          <p>Todo dia às 00:01 o arquivo com os pedidos pagos do dia vai para este e-mail, no modelo padrão dela, com cópia para o contato@.</p>
+          <div class="em-linha">
+            <input class="campo" type="email" placeholder="pedidos@transportadora.com.br" aria-label="E-mail da transportadora" data-transp>
+            <button class="botao" type="submit">Salvar</button>
+          </div>
+        </form>
+        <div class="cartao cartao--escuro">
+          <h2><b data-pend>–</b><span data-pend-texto>pedidos pagos fora de remessa</span></h2>
+          <p>Eles entram sozinhos na remessa da virada do dia. Se precisar adiantar, gere e envie agora.</p>
+          <button class="botao botao--acento" type="button" data-gerar>Gerar e enviar agora</button>
+        </div>
+      </div>
+      <div class="lista" data-remessas></div>
+      <div class="rodape"><span>Remessa que falhou ou foi só para a equipe sai de novo na próxima virada do dia. Para mandar a outro endereço, use Reenviar.</span></div>
+    </section>
   </main>
 </div>
 
@@ -172,7 +225,7 @@
   const cpfFmt = (c) => (c || '').replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4');
   const STATUS = {
     aguardando: 'Aguardando pagamento', vencido: 'Fatura vencida', pago: 'Pago · enviar', separar: 'Pago · etiqueta pronta',
-    enviado: 'Enviado', entregue: 'Entregue', reembolsado: 'Reembolsado',
+    transportadora: 'Com a transportadora', enviado: 'Enviado', entregue: 'Entregue', reembolsado: 'Reembolsado',
   };
 
   // monta elementos sem innerHTML (os dados vêm de compradores)
@@ -216,9 +269,10 @@
     $('[data-n="vendidos"]').textContent = r.vendidos;
     $('[data-n="receita"]').textContent = brl(r.receita);
     $('[data-n="aguardando"]').textContent = r.aguardando;
-    const cont = { enviar: r.enviar, aguardando: ps.aguardando, enviado: ps.enviado, entregue: ps.entregue, vencido: ps.vencido, reembolsado: ps.reembolsado };
+    const cont = { enviar: r.enviar, aguardando: ps.aguardando, transportadora: ps.transportadora, enviado: ps.enviado, entregue: ps.entregue, vencido: ps.vencido, reembolsado: ps.reembolsado };
     $$('[data-c]').forEach((s) => { s.textContent = cont[s.dataset.c] || ''; });
     $('[data-contagem]').textContent = d.pedidos.length === 1 ? '1 pedido' : `${d.pedidos.length} pedidos` + (d.pedidos.length === 300 ? ' (os 300 mais recentes)' : '');
+    carregarRemessas().catch(() => {});
     $('[data-hora]').textContent = 'Atualizado às ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
     desenhar();
   }
@@ -233,18 +287,20 @@
       navigator.clipboard.writeText(`${p.nome}\n${enderecoTexto(p)}`).then(() => avisar('Endereço copiado.'), () => avisar('Não consegui copiar.'));
     };
     const acao = el('div', { class: 'acao' });
-    if (p.status === 'pago' || p.status === 'separar') {
-      const campo = el('input', { class: 'campo', placeholder: 'Código de rastreio (ex.: AB123456789BR)', 'aria-label': 'Código de rastreio', autocomplete: 'off' });
+    if (p.status === 'pago' || p.status === 'separar' || p.status === 'transportadora') {
+      const campo = el('input', { class: 'campo', placeholder: 'Código de rastreio (se tiver)', 'aria-label': 'Código de rastreio', autocomplete: 'off' });
       const botao = el('button', { class: 'botao botao--acento', type: 'button' }, 'Marcar como enviado');
       botao.addEventListener('click', async () => {
         const codigo = campo.value.trim();
-        if (codigo.replace(/\s/g, '').length < 8) { avisar('Digite o código de rastreio.'); campo.focus(); return; }
-        if (!confirm(`Marcar o pedido #${p.numero} como enviado?\n${p.nome} recebe agora o e-mail com o rastreio ${codigo.toUpperCase()}.`)) return;
+        if (!confirm(`Marcar o pedido #${p.numero} como enviado?\n${p.nome} recebe agora o e-mail de "saiu para entrega"${codigo ? ' com o rastreio ' + codigo.toUpperCase() : ''}.`)) return;
         botao.disabled = true;
         try { await api(`/pedidos/${p.id}/enviado`, { method: 'POST', body: JSON.stringify({ rastreio: codigo }) }); avisar('Marcado como enviado. O cliente vai receber o e-mail.'); await carregar(); }
         catch (e) { avisar(e.message); botao.disabled = false; }
       });
-      acao.append(el('h3', {}, 'Enviar'), el('p', {}, 'Depois de postar nos Correios, digite o código. O cliente recebe o rastreio por e-mail.'), campo, botao);
+      const situacao = p.status === 'transportadora'
+        ? `Foi para a transportadora na remessa #${p.remessa_id}.`
+        : p.remessa_id ? `Está na remessa #${p.remessa_id}, ainda sem envio confirmado.` : 'Entra na remessa da virada do dia para a transportadora.';
+      acao.append(el('h3', {}, 'Envio'), el('p', {}, situacao + ' Quando sair para entrega, marque aqui (o rastreio é opcional) e o cliente recebe o e-mail.'), campo, botao);
     } else if (p.status === 'enviado') {
       const botao = el('button', { class: 'botao', type: 'button' }, 'Marcar como entregue');
       botao.addEventListener('click', async () => {
@@ -313,6 +369,63 @@
     const a = el('a', { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })), download: `pedidos-${new Date().toISOString().slice(0, 10)}.csv` });
     a.click(); URL.revokeObjectURL(a.href);
   }
+
+  // ---- remessas para a transportadora
+  let transp = '';
+  async function carregarRemessas() {
+    const d = await api('/remessas');
+    transp = d.transportadora_email || '';
+    const campo = $('[data-transp]'); if (document.activeElement !== campo) campo.value = transp;
+    $('[data-pend]').textContent = d.pendentes;
+    $('[data-pend-texto]').textContent = d.pendentes === 1 ? 'pedido pago fora de remessa' : 'pedidos pagos fora de remessa';
+    $('[data-pend-aba]').textContent = d.pendentes || '';
+    $('[data-gerar]').disabled = !d.pendentes;
+    const lista = $('[data-remessas]');
+    lista.replaceChildren();
+    if (!d.remessas.length) { lista.append(el('div', { class: 'vazio' }, 'Nenhuma remessa ainda. A primeira sai na virada do dia em que houver pedido pago.')); return; }
+    for (const r of d.remessas) {
+      const estado = r.enviada_em
+        ? el('span', { class: 'ok' }, `Enviada para ${r.enviada_para} em ${quando(r.enviada_em)}`)
+        : el('span', { class: 'pendente' }, 'Ainda não enviada à transportadora');
+      const reenviar = el('button', { class: 'botao botao--leve', type: 'button' }, r.enviada_em ? 'Reenviar' : 'Enviar');
+      reenviar.addEventListener('click', () => enviarRemessa(r.id, reenviar));
+      lista.append(el('div', { class: 'remessa' },
+        el('span', { class: 'remessa__num' }, '#' + r.id),
+        el('span', { class: 'linha__data' }, quando(r.criada_em)),
+        el('span', { class: 'remessa__info' }, el('b', {}, `${r.total} ${r.total === 1 ? 'pedido' : 'pedidos'}`), ' · ', r.origem === 'manual' ? 'gerada pelo painel' : 'virada do dia', estado),
+        el('span', { class: 'remessa__acoes' },
+          el('a', { class: 'botao botao--leve', href: `${API}/remessas/${r.id}/arquivo`, download: '' }, 'Baixar arquivo'),
+          reenviar),
+      ));
+    }
+  }
+
+  async function enviarRemessa(id, botao) {
+    const para = (prompt(id ? `Enviar a remessa #${id} para qual e-mail?` : 'Enviar a remessa agora para qual e-mail?', transp) || '').trim();
+    if (!para) return;
+    botao.disabled = true;
+    avisar('Enviando…');
+    try {
+      const d = await api('/remessas/enviar', { method: 'POST', body: JSON.stringify(id ? { remessa_id: id, para } : { para }) });
+      avisar(`Remessa #${d.remessa.id} enviada para ${para}.`);
+    } catch (e) { avisar(e.message); }
+    finally { botao.disabled = false; carregarRemessas().catch(() => {}); carregar().catch(() => {}); }
+  }
+
+  $('[data-gerar]').addEventListener('click', (ev) => enviarRemessa(null, ev.currentTarget));
+  $('[data-config]').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    try {
+      const d = await api('/config', { method: 'POST', body: JSON.stringify({ transportadora_email: $('[data-transp]').value.trim() }) });
+      transp = d.transportadora_email || '';
+      avisar(transp ? 'E-mail da transportadora salvo.' : 'E-mail da transportadora apagado.');
+    } catch (e) { avisar(e.message); }
+  });
+  $$('[data-aba]').forEach((b) => b.addEventListener('click', () => {
+    $$('[data-aba]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+    $$('[data-secao]').forEach((s) => { s.hidden = s.dataset.secao !== b.dataset.aba; });
+    if (b.dataset.aba === 'remessas') carregarRemessas().catch((e) => avisar(e.message));
+  }));
 
   $('[data-entrar]').addEventListener('submit', async (ev) => {
     ev.preventDefault();

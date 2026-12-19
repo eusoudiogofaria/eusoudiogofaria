@@ -21,10 +21,19 @@
 //   GET  /api/painel/pedidos     ?status=&q=                     → { resumo, pedidos }
 //   POST /api/painel/pedidos/:id/enviado  { rastreio }           → status enviado + e-mail ao cliente
 //   POST /api/painel/pedidos/:id/entregue                        → status entregue + e-mail ao cliente
+//   GET  /api/painel/remessas                                    → remessas para a transportadora + e-mail dela
+//   GET  /api/painel/remessas/:id/arquivo                        → o arquivo (CSV no modelo da transportadora)
+//   POST /api/painel/remessas/enviar { remessa_id?, para }       → gera (sem id) ou reenvia, pelo n8n, agora
+//   POST /api/painel/config      { transportadora_email }
+//
+// Remessa diária (transportadora): o n8n chama na virada do dia, com X-Loja-Token:
+//   POST /api/interno/remessa/diaria                             → junta os pagos ainda sem remessa e devolve
+//                                                                  as remessas a enviar, com o arquivo em base64
+//   POST /api/interno/remessa/:id/enviada { para, email_id }     → registra o envio (pedidos → transportadora)
 //
 // Preços e frete são SEMPRE recalculados aqui; nada que vem do navegador é usado como valor.
 
-import { soDigitos, round2, emailValido, cpfValido, iguaisSeguro } from './util.js';
+import { soDigitos, round2, emailValido, cpfValido, iguaisSeguro, arquivoRemessa, base64Utf8 } from './util.js';
 
 // áreas do balanço da abertura → capítulo e página do livro (mesmos dados do sumário do site)
 const AREAS = {
@@ -50,6 +59,7 @@ export default {
       else if (url.pathname === '/api/webhook/asaas' && req.method === 'POST') res = await webhookAsaas(req, env, ctx);
       else if (url.pathname === '/api/webhook/melhorenvio' && req.method === 'POST') res = await webhookMelhorEnvio(req, env, ctx);
       else if (url.pathname.startsWith('/api/interno/pedido/') && req.method === 'GET') res = await pedidoInterno(req, env, url.pathname.split('/').pop());
+      else if (url.pathname.startsWith('/api/interno/remessa/') && req.method === 'POST') res = await remessaInterna(req, env, url);
       else if (url.pathname === '/api/lead' && req.method === 'POST') res = await lead(req, env, ctx);
       else if (url.pathname.startsWith('/api/painel/')) { res = await painel(req, env, ctx, url); res.headers.set('cache-control', 'no-store'); }
       else res = json({ erro: 'Rota não encontrada.' }, 404);
@@ -214,7 +224,7 @@ async function prepararEnvio(env, pedido) {
 // Trocar a senha (npx wrangler secret put PAINEL_SENHA) derruba todas as sessões abertas.
 const PAINEL_HORAS = 12;
 // pedidos que contam como venda (pagos, em qualquer etapa da entrega)
-const VENDIDOS = ['pago', 'separar', 'enviado', 'entregue'];
+const VENDIDOS = ['pago', 'separar', 'transportadora', 'enviado', 'entregue'];
 
 async function painel(req, env, ctx, url) {
   const rota = url.pathname.slice('/api/painel'.length);
@@ -258,7 +268,7 @@ async function painel(req, env, ctx, url) {
         enviar: soma(['pago', 'separar'], 'n'), aguardando: soma(['aguardando'], 'n'),
         por_status: Object.fromEntries(grupos.results.map((g) => [g.status, g.n])),
       },
-      pedidos: lista.results.map((p) => ({ ...dadosPedido(p), cpf: p.cpf, criado_em: p.criado_em, entregue_em: p.entregue_em })),
+      pedidos: lista.results.map((p) => ({ ...dadosPedido(p), cpf: p.cpf, criado_em: p.criado_em, entregue_em: p.entregue_em, remessa_id: p.remessa_id })),
     });
   }
 
@@ -269,17 +279,129 @@ async function painel(req, env, ctx, url) {
     if (acao === 'enviado') {
       const { rastreio } = await req.json().catch(() => ({}));
       const codigo = String(rastreio || '').replace(/\s/g, '').toUpperCase().slice(0, 40);
-      if (codigo.length < 8) return json({ erro: 'Informe o código de rastreio dos Correios.' }, 400);
-      r = await env.DB.prepare("UPDATE pedidos SET status = 'enviado', rastreio = ?2 WHERE id = ?1 AND status IN ('pago','separar')").bind(id, codigo).run();
+      if (codigo && codigo.length < 5) return json({ erro: 'Confira o código de rastreio.' }, 400);
+      r = await env.DB.prepare("UPDATE pedidos SET status = 'enviado', rastreio = COALESCE(?2, rastreio) WHERE id = ?1 AND status IN ('pago','separar','transportadora')").bind(id, codigo || null).run();
     } else {
       r = await env.DB.prepare("UPDATE pedidos SET status = 'entregue', entregue_em = datetime('now') WHERE id = ?1 AND status = 'enviado'").bind(id).run();
     }
     if (!r.meta.changes) return json({ erro: 'Esse pedido já não está nessa etapa. Atualize a lista.' }, 409);
     ctx.waitUntil(notificarPedido(env, acao === 'enviado' ? 'pedido.enviado' : 'pedido.entregue', id));
     const p = await env.DB.prepare('SELECT * FROM pedidos WHERE id = ?1').bind(id).first();
-    return json({ pedido: { ...dadosPedido(p), cpf: p.cpf, criado_em: p.criado_em, entregue_em: p.entregue_em } });
+    return json({ pedido: { ...dadosPedido(p), cpf: p.cpf, criado_em: p.criado_em, entregue_em: p.entregue_em, remessa_id: p.remessa_id } });
+  }
+
+  if (rota === '/remessas' && req.method === 'GET') {
+    const lista = await env.DB.prepare('SELECT * FROM remessas ORDER BY id DESC LIMIT 60').bind().all();
+    const pend = await env.DB.prepare("SELECT count(*) AS n FROM pedidos WHERE status IN ('pago','separar') AND remessa_id IS NULL").bind().first();
+    return json({ transportadora_email: await config(env, 'transportadora_email'), pendentes: pend.n, remessas: lista.results });
+  }
+  const arq = rota.match(/^\/remessas\/(\d+)\/arquivo$/);
+  if (arq && req.method === 'GET') {
+    const r = await remessaComArquivo(env, Number(arq[1]));
+    if (!r) return json({ erro: 'Remessa não encontrada.' }, 404);
+    return new Response(r.csv, { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="${r.arquivo.nome}"` } });
+  }
+  if (rota === '/remessas/enviar' && req.method === 'POST') {
+    const b = await req.json().catch(() => ({}));
+    const para = String(b.para || '').trim().toLowerCase();
+    if (!emailValido(para)) return json({ erro: 'Informe um e-mail válido para enviar.' }, 400);
+    let rid = Number(b.remessa_id) || null;
+    if (!rid) {
+      rid = await criarRemessa(env, 'manual');
+      if (!rid) return json({ erro: 'Não há pedidos pagos fora de remessa para enviar agora.' }, 409);
+    }
+    const r = await remessaComArquivo(env, rid);
+    if (!r) return json({ erro: 'Remessa não encontrada.' }, 404);
+    const ok = await enviarRemessaPeloN8n(env, { remessas: [{ ...r.dados, para }], manual: true });
+    const atual = await env.DB.prepare('SELECT * FROM remessas WHERE id = ?1').bind(rid).first();
+    if (!ok) return json({ erro: `A remessa #${rid} está pronta, mas o e-mail não saiu (o n8n não confirmou). Tente reenviar ou baixe o arquivo.`, remessa: atual }, 502);
+    return json({ remessa: atual });
+  }
+  if (rota === '/config' && req.method === 'POST') {
+    const b = await req.json().catch(() => ({}));
+    const email = String(b.transportadora_email || '').trim().toLowerCase();
+    if (email && !emailValido(email)) return json({ erro: 'E-mail inválido.' }, 400);
+    await env.DB.prepare('INSERT INTO config (chave, valor) VALUES (?1, ?2) ON CONFLICT(chave) DO UPDATE SET valor = ?2').bind('transportadora_email', email || null).run();
+    return json({ transportadora_email: email || null });
   }
   return json({ erro: 'Rota não encontrada.' }, 404);
+}
+
+// ---------------------------------------------------------------- remessa para a transportadora
+// Um pedido pago entra em UMA remessa (a próxima a ser gerada). Gerar é atômico: o UPDATE só pega quem
+// ainda não tem remessa, então duas gerações ao mesmo tempo não repetem pedido.
+async function criarRemessa(env, origem) {
+  // confere antes, para não gastar número de remessa à toa (os números aparecem no painel e no arquivo)
+  const pend = await env.DB.prepare("SELECT count(*) AS n FROM pedidos WHERE status IN ('pago','separar') AND remessa_id IS NULL").bind().first();
+  if (!pend.n) return null;
+  const nova = await env.DB.prepare('INSERT INTO remessas (origem) VALUES (?1)').bind(origem).run();
+  const rid = nova.meta.last_row_id;
+  const r = await env.DB.prepare("UPDATE pedidos SET remessa_id = ?1 WHERE status IN ('pago','separar') AND remessa_id IS NULL").bind(rid).run();
+  if (!r.meta.changes) { await env.DB.prepare('DELETE FROM remessas WHERE id = ?1').bind(rid).run(); return null; }
+  await env.DB.prepare('UPDATE remessas SET total = ?2 WHERE id = ?1').bind(rid, r.meta.changes).run();
+  return rid;
+}
+
+async function remessaComArquivo(env, rid) {
+  const rem = await env.DB.prepare('SELECT * FROM remessas WHERE id = ?1').bind(rid).first();
+  if (!rem) return null;
+  const pedidos = (await env.DB.prepare('SELECT * FROM pedidos WHERE remessa_id = ?1 ORDER BY pago_em, criado_em').bind(rid).all()).results;
+  const csv = arquivoRemessa(pedidos);
+  const dia = dataBrasilia(rem.criada_em);
+  const arquivo = { nome: `remessa-alem-do-lucro-${dia.iso}-${rid}.csv`, base64: base64Utf8(csv) };
+  return {
+    csv, arquivo,
+    dados: {
+      id: rid, data: dia.br, origem: rem.origem, total: pedidos.length, arquivo,
+      pedidos: pedidos.map((p) => { const d = dadosPedido(p); return { numero: d.numero, nome: d.nome, cidade: d.endereco?.cidade, uf: d.endereco?.uf }; }),
+    },
+  };
+}
+
+async function remessaInterna(req, env, url) {
+  if (!env.N8N_TOKEN || !iguaisSeguro(req.headers.get('x-loja-token') || '', env.N8N_TOKEN)) return json({ erro: 'não autorizado' }, 401);
+  if (url.pathname === '/api/interno/remessa/diaria') {
+    await criarRemessa(env, 'automatica');
+    // além da nova, reenvia as que ficaram sem envio (e-mail que falhou ou transportadora sem e-mail)
+    const abertas = (await env.DB.prepare('SELECT id FROM remessas WHERE enviada_em IS NULL ORDER BY id').bind().all()).results;
+    const para = await config(env, 'transportadora_email');
+    const remessas = [];
+    for (const { id } of abertas) remessas.push({ ...(await remessaComArquivo(env, id)).dados, para });
+    return json({ remessas });
+  }
+  const m = url.pathname.match(/^\/api\/interno\/remessa\/(\d+)\/enviada$/);
+  if (m) {
+    const { para, email_id } = await req.json().catch(() => ({}));
+    // sem "para" o arquivo foi só para a equipe (transportadora sem e-mail): continua pendente
+    if (!emailValido(para)) return json({ ok: true, registrado: false });
+    const rid = Number(m[1]);
+    await env.DB.prepare("UPDATE remessas SET enviada_em = datetime('now'), enviada_para = ?2, email_id = ?3 WHERE id = ?1").bind(rid, String(para).toLowerCase(), email_id ? String(email_id) : null).run();
+    await env.DB.prepare("UPDATE pedidos SET status = 'transportadora' WHERE remessa_id = ?1 AND status IN ('pago','separar')").bind(rid).run();
+    return json({ ok: true, registrado: true });
+  }
+  return json({ erro: 'Rota não encontrada.' }, 404);
+}
+
+// o envio manual espera o n8n terminar (o webhook responde depois do Resend e do registro)
+async function enviarRemessaPeloN8n(env, corpo) {
+  if (!env.N8N_REMESSA_URL || !env.N8N_TOKEN) { console.log('n8n da remessa não configurado'); return false; }
+  try {
+    const r = await fetch(env.N8N_REMESSA_URL, { method: 'POST', headers: { 'content-type': 'application/json', 'x-loja-token': env.N8N_TOKEN }, body: JSON.stringify(corpo) });
+    if (!r.ok) console.error('n8n remessa', r.status, await r.text());
+    return r.ok;
+  } catch (e) { console.error('n8n remessa', e.message); return false; }
+}
+
+async function config(env, chave) {
+  const r = await env.DB.prepare('SELECT valor FROM config WHERE chave = ?1').bind(chave).first();
+  return r ? r.valor : null;
+}
+
+// datas do banco estão em UTC; a remessa leva a data de Brasília
+function dataBrasilia(utc) {
+  const d = new Date(String(utc).replace(' ', 'T') + 'Z');
+  const [dd, mm, aaaa] = d.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric' }).split('/');
+  return { br: `${dd}/${mm}/${aaaa}`, iso: `${aaaa}-${mm}-${dd}` };
 }
 
 async function assinaturaPainel(env, exp) {

@@ -237,15 +237,15 @@ const MODELOS = {
     const nome = primeiroNome(p.nome);
     const url = rastreioUrl(p);
     return {
-      assunto: `Seu livro saiu para entrega · rastreio ${p.rastreio || ''}`.trim(),
-      previa: `Postado nos Correios${p.frete_nome ? ' por ' + p.frete_nome : ''}. Acompanhe pelo código ${p.rastreio || ''}.`,
+      assunto: p.rastreio ? `Seu livro saiu para entrega · rastreio ${p.rastreio}` : 'Seu livro saiu para entrega',
+      previa: p.rastreio ? `Seu livro está a caminho. Acompanhe pelo código ${p.rastreio}.` : 'Seu livro está a caminho.',
       chapeu: `Pedido #${numero(p)}`,
       titulo: 'Seu livro<br>está a caminho.',
       corpo: etapas(2)
         + paragrafo(`${esc(nome)}, o seu exemplar foi postado${p.frete_nome ? ` por <strong>${esc(p.frete_nome)}</strong>` : ' nos Correios'}.`)
         + (p.rastreio ? `${rotulo('Código de rastreio')}<p style="margin:0 0 20px;font-family:${FONTE_TITULO};font-size:30px;letter-spacing:2px;color:${MARCA.tinta};">${esc(p.rastreio)}</p>` : '')
         + (url ? botao('Acompanhar a entrega', url) : '')
-        + paragrafo(`<span style="color:${MARCA.cinza};font-size:14px;">O código pode levar algumas horas para aparecer no sistema dos Correios.</span>`)
+        + (p.rastreio ? paragrafo(`<span style="color:${MARCA.cinza};font-size:14px;">O código pode levar algumas horas para aparecer no sistema de rastreio.</span>`) : '')
         + (p.endereco ? resumo(p) : ''),
       texto: [`${nome}, seu livro foi postado${p.frete_nome ? ' por ' + p.frete_nome : ''}.`, p.rastreio ? `Rastreio: ${p.rastreio}` : '', url ? `Acompanhe: ${url}` : ''],
     };

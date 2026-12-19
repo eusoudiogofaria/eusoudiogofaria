@@ -20,13 +20,32 @@ CREATE TABLE IF NOT EXISTS pedidos (
   vencimento TEXT,          -- AAAA-MM-DD
   me_cart_id TEXT,
   rastreio TEXT,
-  status TEXT NOT NULL,     -- aguardando · vencido · pago · separar · enviado · entregue · reembolsado
+  status TEXT NOT NULL,     -- aguardando · vencido · pago · separar · transportadora · enviado · entregue · reembolsado
   pago_em TEXT,
-  entregue_em TEXT
+  entregue_em TEXT,
+  remessa_id INTEGER        -- remessa (arquivo diário) em que o pedido foi para a transportadora
 );
 CREATE INDEX IF NOT EXISTS pedidos_status ON pedidos(status);
 CREATE INDEX IF NOT EXISTS pedidos_email ON pedidos(email);
 CREATE INDEX IF NOT EXISTS pedidos_me ON pedidos(me_cart_id);
+CREATE INDEX IF NOT EXISTS pedidos_remessa ON pedidos(remessa_id);
+
+-- remessas: o arquivo diário com os pedidos pagos, enviado por e-mail à transportadora (n8n)
+CREATE TABLE IF NOT EXISTS remessas (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  criada_em TEXT NOT NULL DEFAULT (datetime('now')),
+  origem TEXT NOT NULL,       -- automatica (virada do dia) · manual (painel)
+  total INTEGER NOT NULL DEFAULT 0,
+  enviada_em TEXT,            -- quando o e-mail saiu para a transportadora (último envio)
+  enviada_para TEXT,
+  email_id TEXT               -- id do e-mail no Resend
+);
+
+-- ajustes editáveis pelo painel (ex.: transportadora_email)
+CREATE TABLE IF NOT EXISTS config (
+  chave TEXT PRIMARY KEY,
+  valor TEXT
+);
 
 CREATE TABLE IF NOT EXISTS leads (
   email TEXT PRIMARY KEY,

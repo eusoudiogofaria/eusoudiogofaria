@@ -1,0 +1,248 @@
+{
+  "id": "lojaRemessa00001",
+  "name": "Loja · Remessa",
+  "active": false,
+  "nodes": [
+    {
+      "id": "00000000-0000-4000-8000-000000000201",
+      "name": "Virada do dia (00:01)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "1 0 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000202",
+      "name": "Gerar remessa do dia",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://www.eusoudiogofaria.com.br/api/interno/remessa/diaria",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "lojaTokenApi0001",
+          "name": "Loja · token da API"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000203",
+      "name": "Envio pelo painel",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        220
+      ],
+      "webhookId": "5b0f3c1e-7a42-4d6b-9e5f-2c8a1d4e6f10",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "loja-remessa",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "responseData": "firstEntryJson",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "lojaTokenApi0001",
+          "name": "Loja · token da API"
+        }
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000204",
+      "name": "Montar e-mail da remessa",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// Uma remessa por e-mail. Sem e-mail da transportadora configurado no painel, vai só para a equipe, com aviso.\nconst corpo = $json.body || $json;\nconst equipe = \"contato@eusoudiogofaria.com.br\";\nconst esc = (s) => String(s ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));\nconst saida = [];\nfor (const r of corpo.remessas || []) {\n  const para = r.para || null;\n  const qtd = r.total === 1 ? '1 pedido' : r.total + ' pedidos';\n  const linhas = (r.pedidos || []).map((p) => '<tr><td style=\"padding:4px 12px 4px 0\">#' + esc(p.numero) + '</td><td style=\"padding:4px 12px 4px 0\">' + esc(p.nome) + '</td><td style=\"padding:4px 0\">' + esc(p.cidade) + '/' + esc(p.uf) + '</td></tr>').join('');\n  saida.push({ json: {\n    remessa_id: r.id,\n    para,\n    idempotencia: ['remessa', r.id, para || 'equipe', corpo.manual ? Date.now() : 'diaria'].join(':'),\n    email: {\n      from: \"Além do Lucro <alemdolucro@eusoudiogofaria.com.br>\",\n      reply_to: \"contato@eusoudiogofaria.com.br\",\n      to: [para || equipe],\n      ...(para && para !== equipe ? { cc: [equipe] } : {}),\n      subject: (para ? '' : '[SEM E-MAIL DA TRANSPORTADORA] ') + 'Remessa Além do Lucro · ' + r.data + ' · ' + qtd,\n      html: '<div style=\"font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#161412\">'\n        + (para ? '' : '<p style=\"color:#A23B2A\"><b>O e-mail da transportadora não está configurado no painel.</b> Este arquivo não foi enviado a ela; configure em Remessas e reenvie.</p>')\n        + '<p>Olá. Segue em anexo a remessa nº ' + r.id + ' do livro <b>Além do Lucro</b>, com ' + qtd + ' para entrega (arquivo no modelo padrão).</p>'\n        + '<table style=\"border-collapse:collapse;font-size:14px\">' + linhas + '</table>'\n        + '<p>Dúvidas: ' + \"contato@eusoudiogofaria.com.br\" + '.</p></div>',\n      text: 'Remessa nº ' + r.id + ' do livro Além do Lucro, ' + qtd + ', arquivo em anexo.\\n' + (r.pedidos || []).map((p) => '#' + p.numero + ' ' + p.nome + ' (' + p.cidade + '/' + p.uf + ')').join('\\n'),\n      attachments: [{ filename: r.arquivo.nome, content: r.arquivo.base64 }],\n      tags: [{ name: 'tipo', value: 'remessa' }],\n    },\n  } });\n}\nreturn saida;"
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000205",
+      "name": "Enviar remessa",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.resend.com/emails",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ $json.idempotencia }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.email) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 2,
+              "batchInterval": 1100
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "resendApiKey0001",
+          "name": "Resend"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000206",
+      "name": "Registrar envio na API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "=https://www.eusoudiogofaria.com.br/api/interno/remessa/{{ $('Montar e-mail da remessa').item.json.remessa_id }}/enviada",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ para: $('Montar e-mail da remessa').item.json.para, email_id: $json.id }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "lojaTokenApi0001",
+          "name": "Loja · token da API"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000207",
+      "name": "Sobre este fluxo",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -260
+      ],
+      "parameters": {
+        "width": 760,
+        "height": 230,
+        "color": 7,
+        "content": "## Loja · Remessa (transportadora)\nTodo dia às **00:01** pede à API a remessa do dia (pedidos pagos ainda sem remessa + remessas que ficaram sem envio) e manda o arquivo CSV, no modelo padrão da transportadora, para o e-mail configurado no painel (com cópia para contato@eusoudiogofaria.com.br). Sem e-mail configurado, vai só para a equipe com aviso.\n\nO painel (/painel → Remessas) chama **POST /webhook/loja-remessa** para gerar ou reenviar na hora e espera a resposta.\n\nGerado por `infra/n8n/gerar-fluxo.mjs`. Não edite aqui."
+      }
+    }
+  ],
+  "connections": {
+    "Virada do dia (00:01)": {
+      "main": [
+        [
+          {
+            "node": "Gerar remessa do dia",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gerar remessa do dia": {
+      "main": [
+        [
+          {
+            "node": "Montar e-mail da remessa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Envio pelo painel": {
+      "main": [
+        [
+          {
+            "node": "Montar e-mail da remessa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar e-mail da remessa": {
+      "main": [
+        [
+          {
+            "node": "Enviar remessa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar remessa": {
+      "main": [
+        [
+          {
+            "node": "Registrar envio na API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "availableInMCP": true,
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo",
+    "errorWorkflow": "lojaErros0000001",
+    "saveDataSuccessExecution": "all",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "tags": []
+}

@@ -24,6 +24,12 @@ Os mesmos eventos também saem por WhatsApp quando o pedido tem celular e existe
 
 Se um fluxo falhar (Resend fora do ar, API sem resposta), o fluxo **Loja · Erros** manda um alerta para o contato@ com o link da execução.
 
+## Remessa para a transportadora (Loja · Remessa)
+
+Todo dia às 00:01 (Brasília) o fluxo chama `POST /api/interno/remessa/diaria` (cabeçalho `X-Loja-Token`). A API junta os pedidos pagos ainda sem remessa numa remessa nova e devolve as remessas a enviar (a nova e as que ficaram sem envio), cada uma com o arquivo CSV em base64. O fluxo manda um e-mail por remessa, com o arquivo anexado, para o e-mail da transportadora salvo no painel (cópia para o contato@) e registra o envio em `POST /api/interno/remessa/:id/enviada`. Sem e-mail da transportadora, vai só para o contato@ com o assunto "[SEM E-MAIL DA TRANSPORTADORA]" e a remessa continua pendente.
+
+O painel usa o webhook `POST /webhook/loja-remessa` (mesmo token) para gerar ou reenviar na hora; ele responde só depois do Resend e do registro, e o painel mostra se deu certo.
+
 ## Arquivos
 
 ```
@@ -31,7 +37,7 @@ emails/modelos.js   os modelos (texto, layout, cores). É aqui que se edita.
 ../whatsapp/mensagens.js  evento → modelo de WhatsApp
 emails/previa.mjs   gera emails/previas/*.html com dados de exemplo
 gerar-fluxo.mjs     gera fluxos/*.json (os fluxos do n8n) a partir dos modelos
-fluxos/             Loja · E-mails e Loja · Erros, prontos para importar
+fluxos/             Loja · E-mails, Loja · Erros e Loja · Remessa, prontos para importar
 ```
 
 ## Mudar um texto ou o layout

@@ -17,7 +17,7 @@ function d1() {
       const st = {
         bind(...a) { args = ordem.map((i) => a[i] ?? null); return st; },
         async first() { return db.prepare(conv(sql)).get(...args) ?? null; },
-        async run() { const r = db.prepare(conv(sql)).run(...args); return { meta: { changes: r.changes } }; },
+        async run() { const r = db.prepare(conv(sql)).run(...args); return { meta: { changes: r.changes, last_row_id: Number(r.lastInsertRowid) } }; },
         async all() { return { results: db.prepare(conv(sql)).all(...args) }; },
       };
       return st;
@@ -28,11 +28,14 @@ function d1() {
 function ambiente() {
   const eventos = [];
   const chamadas = [];
+  const remessasN8n = [];
+  let remessaN8nFalha = false;
   globalThis.fetch = async (url, init = {}) => {
     const u = String(url);
     const corpo = init.body ? JSON.parse(init.body) : null;
     chamadas.push({ u, corpo, headers: init.headers });
     const resp = (d) => new Response(JSON.stringify(d), { status: 200, headers: { 'content-type': 'application/json' } });
+    if (u.includes('/webhook/loja-remessa')) { remessasN8n.push(corpo); return remessaN8nFalha ? new Response('falhou', { status: 500 }) : resp({ ok: true }); }
     if (u.includes('/webhook/loja')) { eventos.push(corpo); return resp({ ok: true }); }
     if (u.endsWith('/customers')) return resp({ id: 'cus_1' });
     if (u.endsWith('/payments')) return resp({ id: 'pay_1', invoiceUrl: 'https://asaas.test/i/1' });
@@ -43,6 +46,7 @@ function ambiente() {
   const env = {
     DB: d1(), PRECO_IMPRESSO: '59.90', SITE_URL: 'https://www.eusoudiogofaria.com.br', REMETENTE_CEP: '20000000',
     ASAAS_WEBHOOK_TOKEN: 'tok-asaas', N8N_WEBHOOK_URL: 'https://n8n.test/webhook/loja', N8N_TOKEN: 'tok-n8n',
+    N8N_REMESSA_URL: 'https://n8n.test/webhook/loja-remessa',
     MELHORENVIO_WEBHOOK_SECRET: 'segredo-me', MELHORENVIO_TOKEN: 'tok-me', PAINEL_SENHA: 'senha-do-painel',
   };
   const pendentes = [];
@@ -50,9 +54,10 @@ function ambiente() {
   const chamar = async (path, { method = 'POST', body, headers = {} } = {}) => {
     const r = await worker.fetch(new Request('https://www.eusoudiogofaria.com.br' + path, { method, headers: { 'content-type': 'application/json', ...headers }, body: body == null ? undefined : (typeof body === 'string' ? body : JSON.stringify(body)) }), env, ctx);
     while (pendentes.length) await pendentes.shift();
-    return { status: r.status, json: await r.json(), headers: r.headers };
+    const tipo = r.headers.get('content-type') || '';
+    return { status: r.status, json: tipo.includes('json') ? await r.json() : null, texto: tipo.includes('json') ? null : await r.text(), headers: r.headers };
   };
-  return { env, chamar, eventos, chamadas };
+  return { env, chamar, eventos, chamadas, remessasN8n, falharRemessa: (v) => { remessaN8nFalha = v; } };
 }
 
 async function assinar(segredo, corpo) {
@@ -175,7 +180,7 @@ test('painel: senha, lista com resumo e busca, enviado com rastreio e entregue a
   const env1 = (id) => `/api/painel/pedidos/${id}/enviado`;
   // não pago ainda não pode ser enviado; rastreio é obrigatório
   assert.equal((await chamar(env1(b.json.pedido), { headers: { cookie }, body: { rastreio: 'AB123456789BR' } })).status, 409);
-  assert.equal((await chamar(env1(a.json.pedido), { headers: { cookie }, body: { rastreio: '' } })).status, 400);
+  assert.equal((await chamar(env1(a.json.pedido), { headers: { cookie }, body: { rastreio: '12' } })).status, 400);
 
   const antes = eventos.length;
   const s = await chamar(env1(a.json.pedido), { headers: { cookie }, body: { rastreio: 'ab 123 456 789 br' } });
@@ -192,4 +197,62 @@ test('painel: senha, lista com resumo e busca, enviado com rastreio e entregue a
   delete env.PAINEL_SENHA;
   assert.equal((await get()).status, 401);
   assert.equal((await chamar('/api/painel/entrar', { body: { senha: '' } })).status, 503);
+});
+
+test('remessa: virada do dia junta os pagos, arquivo no modelo, envio registrado; painel gera e reenvia', async () => {
+  const { env, chamar, remessasN8n, falharRemessa } = ambiente();
+  delete env.MELHORENVIO_TOKEN;
+  const tok = { 'x-loja-token': 'tok-n8n' };
+  const pagar = (id) => chamar('/api/webhook/asaas', { headers: { 'asaas-access-token': 'tok-asaas' }, body: { event: 'PAYMENT_RECEIVED', payment: { externalReference: id } } });
+  const a = (await chamar('/api/checkout', { body: CHECKOUT })).json.pedido;
+  const b = (await chamar('/api/checkout', { body: { ...CHECKOUT, cliente: { ...CHECKOUT.cliente, nome: 'João Lima' } } })).json.pedido;
+  const c = (await chamar('/api/checkout', { body: CHECKOUT })).json.pedido; // não paga
+  await pagar(a); await pagar(b);
+
+  assert.equal((await chamar('/api/interno/remessa/diaria', {})).status, 401);
+  const d1 = await chamar('/api/interno/remessa/diaria', { headers: tok });
+  assert.equal(d1.json.remessas.length, 1);
+  const r1 = d1.json.remessas[0];
+  assert.equal(r1.total, 2);
+  assert.equal(r1.para, null, 'sem e-mail da transportadora ainda');
+  const csv = Buffer.from(r1.arquivo.base64, 'base64').toString('utf8');
+  assert.equal(csv.trim().split('\r\n').length, 3);
+  assert.match(csv, /João Lima;Rua das Laranjeiras;120;;Laranjeiras;Rio de Janeiro;RJ;22240003/);
+  assert.match(r1.arquivo.nome, /^remessa-alem-do-lucro-\d{4}-\d{2}-\d{2}-1\.csv$/);
+
+  // enviado só para a equipe (sem transportadora): continua aberta e volta na próxima virada, sem pedido repetido
+  assert.equal((await chamar('/api/interno/remessa/1/enviada', { headers: tok, body: { para: null } })).json.registrado, false);
+  const d2 = await chamar('/api/interno/remessa/diaria', { headers: tok });
+  assert.deepEqual(d2.json.remessas.map((r) => [r.id, r.total]), [[1, 2]]);
+
+  // com o e-mail configurado e o envio confirmado, os pedidos vão para "transportadora"
+  const e = await chamar('/api/painel/entrar', { body: { senha: 'senha-do-painel' } });
+  const cookie = e.headers.get('set-cookie').split(';')[0];
+  assert.equal((await chamar('/api/painel/config', { headers: { cookie }, body: { transportadora_email: 'Pedidos@Transportadora.com' } })).status, 200);
+  assert.equal((await chamar('/api/interno/remessa/diaria', { headers: tok })).json.remessas[0].para, 'pedidos@transportadora.com');
+  await chamar('/api/interno/remessa/1/enviada', { headers: tok, body: { para: 'pedidos@transportadora.com', email_id: 're_1' } });
+  const st = async (id) => (await env.DB.prepare('SELECT status FROM pedidos WHERE id = ?1').bind(id).first()).status;
+  assert.equal(await st(a), 'transportadora');
+  assert.equal(await st(c), 'aguardando');
+  assert.deepEqual((await chamar('/api/interno/remessa/diaria', { headers: tok })).json.remessas, [], 'nada novo, nada aberto');
+
+  // painel: lista, arquivo, gerar agora sem pedidos, pagar outro e gerar agora, reenviar com falha
+  const lista = await chamar('/api/painel/remessas', { method: 'GET', headers: { cookie } });
+  assert.equal(lista.json.remessas[0].enviada_para, 'pedidos@transportadora.com');
+  assert.equal(lista.json.transportadora_email, 'pedidos@transportadora.com');
+  const arq = await chamar('/api/painel/remessas/1/arquivo', { method: 'GET', headers: { cookie } });
+  assert.match(arq.headers.get('content-disposition'), /remessa-alem-do-lucro-.*-1\.csv/);
+  assert.match(arq.texto, /^DESTINATARIO;ENDERECO;/);
+  assert.equal((await chamar('/api/painel/remessas/enviar', { headers: { cookie }, body: { para: 'pedidos@transportadora.com' } })).status, 409);
+  await pagar(c);
+  const g = await chamar('/api/painel/remessas/enviar', { headers: { cookie }, body: { para: 'pedidos@transportadora.com' } });
+  assert.equal(g.status, 200);
+  assert.equal(g.json.remessa.id, 2);
+  assert.equal(remessasN8n.at(-1).remessas[0].total, 1);
+  assert.equal(remessasN8n.at(-1).manual, true);
+  falharRemessa(true);
+  const f = await chamar('/api/painel/remessas/enviar', { headers: { cookie }, body: { remessa_id: 1, para: 'equipe@exemplo.com' } });
+  assert.equal(f.status, 502);
+  assert.equal((await chamar('/api/painel/remessas/enviar', { headers: { cookie }, body: { para: 'x' } })).status, 400);
+  assert.equal((await chamar('/api/painel/remessas', { method: 'GET' })).status, 401);
 });

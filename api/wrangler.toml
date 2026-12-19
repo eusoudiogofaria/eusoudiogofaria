@@ -32,6 +32,8 @@ REMETENTE_UF = ""
 REMETENTE_CEP = ""
 # E-mails: a API avisa o n8n (fluxo "Loja · E-mails"), que envia pelo Resend. Token em N8N_TOKEN (secret).
 N8N_WEBHOOK_URL = "https://n8n.eusoudiogofaria.xyz/webhook/loja"
+# Remessa para a transportadora (envio pelo painel). O envio diário parte do próprio n8n (fluxo "Loja · Remessa").
+N8N_REMESSA_URL = "https://n8n.eusoudiogofaria.xyz/webhook/loja-remessa"
 
 [[d1_databases]]
 binding = "DB"

@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "instrument sans",
+        "files": [
+          "site/painel.html"
+        ],
+        "createdAt": "2026-12-19T21:06:31.046Z",
+        "reason": "Fonte da identidade do site (style.css); o painel segue a marca do livro"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "site/painel.html"
+        ],
+        "createdAt": "2026-12-19T21:06:31.058Z",
+        "reason": "Creme #F2ECE2 é a cor da marca Além do Lucro, a mesma do site (style.css)"
+      }
+    ]
+  }
+}

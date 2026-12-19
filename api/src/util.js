@@ -15,3 +15,36 @@ export function iguaisSeguro(a, b) {
   for (let i = 0; i < Math.max(a.length, b.length); i++) d |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
   return d === 0;
 }
+
+// ---------------------------------------------------------------- remessa para a transportadora
+// Arquivo no "MODELO PADRÃO" que a transportadora mandou: CSV com ponto e vírgula, uma linha por pedido,
+// 56 colunas nesta ordem. Os valores fixos copiam a linha de exemplo do modelo; confirme com a transportadora.
+export const REMESSA_COLUNAS = ['DESTINATARIO', 'ENDERECO', 'NUMERO', 'COMPLEMENTO', 'BAIRRO', 'CIDADE', 'UF', 'CEP', 'TELEFONE', 'FINANCEIRO', 'REGISTRO', 'PESO', 'ALTURA', 'LARGURA', 'COMPRIMENTO', 'CUBICO', 'NOTA', 'SERIE_NOTA', 'DECLARADO', 'VALOR_COBRAR', 'ADICIONAIS', 'CONTRATO', 'ADMINISTRATIVO', 'CARTAO', 'E-MAIL', 'OBSERVACAO_1', 'OBSERVACAO_2', 'OBSERVACAO_3', 'DES_OBJETO', 'ID_DO_VOLUME', 'QTD_DE_VOLUMES', 'COD_CLIENTE_VISUAL', 'TELEFONE_CELULAR', 'AOS CUIDADOS', 'IE/RG', 'CPF/CNPJ', 'OBSERVACAO_4', 'OBSERVACAO_5', 'ENTREGA_VIZINHO', 'DATA_NOTA', 'PROTOCOLO_NOTA', 'CHAVE_ACESSO', 'OBS_NOTA', 'DESCRICAO 1', 'QUANTIDADE 1', 'VALOR DO ITEM 1', 'DESCRICAO 2', 'QUANTIDADE 2', 'VALOR DO ITEM 2', 'DESCRICAO 3', 'QUANTIDADE 3', 'VALOR DO ITEM 3', 'DESCRICAO 4', 'QUANTIDADE 4', 'VALOR DO ITEM 4', 'RFID'];
+export const REMESSA_FIXOS = { SERIE_NOTA: '10000', OBSERVACAO_1: 'LIVRO', DES_OBJETO: 'LIVRO', 'DESCRICAO 1': 'LIVRO', 'QUANTIDADE 1': '1', 'VALOR DO ITEM 1': '100' };
+
+// ponto e vírgula e quebras de linha quebrariam a coluna; o resto vai como está
+const celula = (v) => String(v ?? '').replace(/[;\r\n\t"]+/g, ' ').replace(/\s+/g, ' ').trim();
+
+export function arquivoRemessa(pedidos) {
+  const linhas = pedidos.map((p) => {
+    let e = {};
+    try { e = JSON.parse(p.endereco || '{}') || {}; } catch (x) {}
+    const v = {
+      ...REMESSA_FIXOS,
+      DESTINATARIO: p.nome, ENDERECO: e.rua, NUMERO: e.numero, COMPLEMENTO: e.complemento, BAIRRO: e.bairro,
+      CIDADE: e.cidade, UF: e.uf, CEP: soDigitos(e.cep), 'E-MAIL': p.email,
+      OBSERVACAO_2: 'PEDIDO ' + String(p.id).slice(0, 8).toUpperCase(),
+      TELEFONE_CELULAR: soDigitos(p.celular), 'CPF/CNPJ': soDigitos(p.cpf),
+    };
+    return REMESSA_COLUNAS.map((c) => celula(v[c])).join(';');
+  });
+  return [REMESSA_COLUNAS.join(';'), ...linhas].join('\r\n') + '\r\n';
+}
+
+// base64 de um texto em UTF-8 (para anexar o arquivo no e-mail)
+export function base64Utf8(texto) {
+  const bytes = new TextEncoder().encode(texto);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}

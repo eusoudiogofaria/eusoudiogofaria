@@ -82,6 +82,10 @@ Falta: trocar os servidores DNS no registro.br de `ns1/ns2.dns-parking.com` para
 
 A senha fica no secret `PAINEL_SENHA` do Worker (`npx wrangler secret put PAINEL_SENHA`, na pasta `api`). A sessão dura 12 h; trocar a senha derruba todas. A página não aparece no Google (`noindex`) e não tem dado nenhum sem a senha: os pedidos só vêm da API depois do login.
 
+**Transportadora (remessa diária).** As entregas são feitas por uma transportadora, não pela API dos Correios. Todo dia às 00:01 o n8n (fluxo **Loja · Remessa**) pede à API os pedidos pagos que ainda não foram em nenhuma remessa e manda o arquivo, no modelo padrão da transportadora (`infra/transportadora/modelo-padrao.csv`: CSV com ponto e vírgula, 56 colunas), para o e-mail dela, com cópia para o contato@. Quando o envio é confirmado, os pedidos passam para **Com a transportadora**. Na aba **Remessas** do painel: o e-mail da transportadora (sem ele, o arquivo vai só para a equipe, com aviso), quantos pagos estão fora de remessa, **Gerar e enviar agora**, e em cada remessa **Baixar arquivo** e **Reenviar** para qualquer endereço. Remessa que falhou volta sozinha na próxima virada do dia, sem repetir pedido. Os valores fixos do arquivo (`SERIE_NOTA` 10000, `VALOR DO ITEM 1` 100, "LIVRO") copiam a linha de exemplo do modelo e estão em `api/src/util.js` (`REMESSA_FIXOS`).
+
+Para ligar (uma vez): `npx wrangler d1 execute alem-do-lucro --remote --file=migracoes/001-remessas.sql` e `npx wrangler deploy` na pasta `api`; importar `infra/n8n/fluxos/loja-remessa.json` no n8n (comando em `infra/n8n/LEIA-ME.md`) e publicar o fluxo; preencher o e-mail da transportadora no painel.
+
 ## Movimento (GSAP)
 
 `site/assets/vendor/` traz GSAP 3.15 (com ScrollTrigger e SplitText, licença gratuita) e Lenis 1.3 (rolagem suave, só no computador). O movimento todo está em `site/assets/js/movimento.js`:

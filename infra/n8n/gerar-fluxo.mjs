@@ -9,6 +9,7 @@
 //     → lembrete (pedido.criado) ......... espera 20 h → consulta a API → ainda aguardando? → lembrete
 //     → acompanhamento (pedido.entregue) . espera 10 dias → "como está a leitura?"
 // Fluxo "Loja · Erros": qualquer falha nos fluxos da loja vira um e-mail para a equipe.
+// Fluxo "Loja · Remessa": na virada do dia, o arquivo dos pedidos pagos vai por e-mail para a transportadora.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -248,7 +249,99 @@ const erros = {
   settings: { availableInMCP: true, executionOrder: 'v1', timezone: 'America/Sao_Paulo' }, pinData: {}, tags: [],
 };
 
+// --------------------------------------------------------------- fluxo da remessa (transportadora)
+// Todo dia às 00:01 (Brasília) pede à API a remessa do dia (pedidos pagos ainda sem remessa, mais as que
+// ficaram sem envio) e manda o arquivo por e-mail à transportadora, com cópia para a equipe.
+// O painel usa o webhook /webhook/loja-remessa para gerar ou reenviar na hora (espera a resposta).
+const codRemessa = `// Uma remessa por e-mail. Sem e-mail da transportadora configurado no painel, vai só para a equipe, com aviso.
+const corpo = $json.body || $json;
+const equipe = ${JSON.stringify(CFG.equipe)};
+const esc = (s) => String(s ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const saida = [];
+for (const r of corpo.remessas || []) {
+  const para = r.para || null;
+  const qtd = r.total === 1 ? '1 pedido' : r.total + ' pedidos';
+  const linhas = (r.pedidos || []).map((p) => '<tr><td style="padding:4px 12px 4px 0">#' + esc(p.numero) + '</td><td style="padding:4px 12px 4px 0">' + esc(p.nome) + '</td><td style="padding:4px 0">' + esc(p.cidade) + '/' + esc(p.uf) + '</td></tr>').join('');
+  saida.push({ json: {
+    remessa_id: r.id,
+    para,
+    idempotencia: ['remessa', r.id, para || 'equipe', corpo.manual ? Date.now() : 'diaria'].join(':'),
+    email: {
+      from: ${JSON.stringify(CFG.remetente)},
+      reply_to: ${JSON.stringify(CFG.responderPara)},
+      to: [para || equipe],
+      ...(para && para !== equipe ? { cc: [equipe] } : {}),
+      subject: (para ? '' : '[SEM E-MAIL DA TRANSPORTADORA] ') + 'Remessa Além do Lucro · ' + r.data + ' · ' + qtd,
+      html: '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#161412">'
+        + (para ? '' : '<p style="color:#A23B2A"><b>O e-mail da transportadora não está configurado no painel.</b> Este arquivo não foi enviado a ela; configure em Remessas e reenvie.</p>')
+        + '<p>Olá. Segue em anexo a remessa nº ' + r.id + ' do livro <b>Além do Lucro</b>, com ' + qtd + ' para entrega (arquivo no modelo padrão).</p>'
+        + '<table style="border-collapse:collapse;font-size:14px">' + linhas + '</table>'
+        + '<p>Dúvidas: ' + ${JSON.stringify(CFG.responderPara)} + '.</p></div>',
+      text: 'Remessa nº ' + r.id + ' do livro Além do Lucro, ' + qtd + ', arquivo em anexo.\\n' + (r.pedidos || []).map((p) => '#' + p.numero + ' ' + p.nome + ' (' + p.cidade + '/' + p.uf + ')').join('\\n'),
+      attachments: [{ filename: r.arquivo.nome, content: r.arquivo.base64 }],
+      tags: [{ name: 'tipo', value: 'remessa' }],
+    },
+  } });
+}
+return saida;`;
+
+const remessa = {
+  id: 'lojaRemessa00001', name: 'Loja · Remessa', active: false,
+  nodes: [
+    {
+      id: id(201), name: 'Virada do dia (00:01)', type: 'n8n-nodes-base.scheduleTrigger', typeVersion: 1.2, position: pos(0, 0),
+      parameters: { rule: { interval: [{ field: 'cronExpression', expression: '1 0 * * *' }] } },
+    },
+    {
+      id: id(202), name: 'Gerar remessa do dia', type: 'n8n-nodes-base.httpRequest', typeVersion: 4.2, position: pos(240, 0),
+      parameters: {
+        method: 'POST', url: `${CFG.api}/interno/remessa/diaria`,
+        authentication: 'genericCredentialType', genericAuthType: 'httpHeaderAuth', options: {},
+      },
+      credentials: { httpHeaderAuth: CRED.token },
+      retryOnFail: true, maxTries: 3, waitBetweenTries: 5000,
+    },
+    {
+      id: id(203), name: 'Envio pelo painel', type: 'n8n-nodes-base.webhook', typeVersion: 2.1, position: pos(0, 220),
+      webhookId: '5b0f3c1e-7a42-4d6b-9e5f-2c8a1d4e6f10',
+      parameters: { httpMethod: 'POST', path: 'loja-remessa', authentication: 'headerAuth', responseMode: 'lastNode', responseData: 'firstEntryJson', options: {} },
+      credentials: { httpHeaderAuth: CRED.token },
+    },
+    { id: id(204), name: 'Montar e-mail da remessa', type: 'n8n-nodes-base.code', typeVersion: 2, position: pos(480, 100), parameters: { jsCode: codRemessa } },
+    resend(205, 720, 100, 'Enviar remessa'),
+    {
+      id: id(206), name: 'Registrar envio na API', type: 'n8n-nodes-base.httpRequest', typeVersion: 4.2, position: pos(960, 100),
+      parameters: {
+        method: 'POST', url: `=${CFG.api}/interno/remessa/{{ $('Montar e-mail da remessa').item.json.remessa_id }}/enviada`,
+        authentication: 'genericCredentialType', genericAuthType: 'httpHeaderAuth',
+        sendBody: true, specifyBody: 'json',
+        jsonBody: "={{ JSON.stringify({ para: $('Montar e-mail da remessa').item.json.para, email_id: $json.id }) }}",
+        options: {},
+      },
+      credentials: { httpHeaderAuth: CRED.token },
+      retryOnFail: true, maxTries: 3, waitBetweenTries: 5000,
+    },
+    {
+      id: id(207), name: 'Sobre este fluxo', type: 'n8n-nodes-base.stickyNote', typeVersion: 1, position: pos(-40, -260),
+      parameters: {
+        width: 760, height: 230, color: 7,
+        content: `## Loja · Remessa (transportadora)\nTodo dia às **00:01** pede à API a remessa do dia (pedidos pagos ainda sem remessa + remessas que ficaram sem envio) e manda o arquivo CSV, no modelo padrão da transportadora, para o e-mail configurado no painel (com cópia para ${CFG.equipe}). Sem e-mail configurado, vai só para a equipe com aviso.\n\nO painel (/painel → Remessas) chama **POST /webhook/loja-remessa** para gerar ou reenviar na hora e espera a resposta.\n\nGerado por \`infra/n8n/gerar-fluxo.mjs\`. Não edite aqui.`,
+      },
+    },
+  ],
+  connections: {
+    'Virada do dia (00:01)': { main: [[{ node: 'Gerar remessa do dia', type: 'main', index: 0 }]] },
+    'Gerar remessa do dia': { main: [[{ node: 'Montar e-mail da remessa', type: 'main', index: 0 }]] },
+    'Envio pelo painel': { main: [[{ node: 'Montar e-mail da remessa', type: 'main', index: 0 }]] },
+    'Montar e-mail da remessa': { main: [[{ node: 'Enviar remessa', type: 'main', index: 0 }]] },
+    'Enviar remessa': { main: [[{ node: 'Registrar envio na API', type: 'main', index: 0 }]] },
+  },
+  settings: { availableInMCP: true, executionOrder: 'v1', timezone: 'America/Sao_Paulo', errorWorkflow: FLUXO_ERROS, saveDataSuccessExecution: 'all', saveManualExecutions: true },
+  pinData: {}, tags: [],
+};
+
 const dir = join(aqui, 'fluxos'); mkdirSync(dir, { recursive: true });
 writeFileSync(join(dir, 'loja-emails.json'), JSON.stringify(emails, null, 2));
 writeFileSync(join(dir, 'loja-erros.json'), JSON.stringify(erros, null, 2));
+writeFileSync(join(dir, 'loja-remessa.json'), JSON.stringify(remessa, null, 2));
 console.log('fluxos gerados em', dir);
