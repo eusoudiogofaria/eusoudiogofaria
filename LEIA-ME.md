@@ -70,6 +70,12 @@ npx wrangler deploy
 
 **Como funciona uma venda:** checkout na página (só o impresso) → a API confere se os Correios entregam no CEP e cria a cobrança no Asaas pelo preço do livro → o comprador paga na fatura do Asaas → o webhook confirma → a API escolhe o frete mais barato e põe a etiqueta no carrinho do Melhor Envio; alguém da equipe confere e compra a etiqueta no painel (o frete é custo da loja) → ao postar e ao entregar, o Melhor Envio avisa a API. Em cada etapa o cliente recebe um e-mail (n8n).
 
+## Domínio e DNS (Cloudflare)
+
+Zona `eusoudiogofaria.com.br` criada em 19/12/2026 na Cloudflare do Diogo (conta `09b3d3180121e960d1adbcb37813c732`, zona `b383e8f412c0aab48339ddbcfea48ec6`), pelo mesmo motivo do site da Laiz: alguns aparelhos não abriam o site. Registros copiados da Hostinger e conferidos um a um: site (A raiz `216.198.79.1` e CNAME `www` para a Vercel, **com proxy**), e-mail Hostinger (MX, SPF, DKIM `hostingermail1`, `autoconfig`), Resend (`send`, `resend._domainkey`), DMARC, `ftp` e `mail` (antigo, sem proxy). SSL "Full"; "Always Use HTTPS", Email Obfuscation e Rocket Loader desligados (a Vercel já redireciona e precisa do HTTP para renovar o certificado).
+
+Falta: trocar os servidores DNS no registro.br de `ns1/ns2.dns-parking.com` para `greg.ns.cloudflare.com` e `thea.ns.cloudflare.com`. Quando a zona ficar ativa, mudar a emissora do certificado para **Google Trust Services** (aceita por aparelhos antigos). Depois disso, registro novo no domínio se cria na Cloudflare, não na Hostinger.
+
 ## Movimento (GSAP)
 
 `site/assets/vendor/` traz GSAP 3.15 (com ScrollTrigger e SplitText, licença gratuita) e Lenis 1.3 (rolagem suave, só no computador). O movimento todo está em `site/assets/js/movimento.js`:
