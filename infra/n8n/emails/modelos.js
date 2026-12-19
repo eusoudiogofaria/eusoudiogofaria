@@ -11,7 +11,7 @@
 //   pagamento.lembrete   o pagamento ainda não caiu (o n8n manda ~20 h depois do pedido)
 //   pedido.pago          pagamento confirmado
 //   equipe.novo_pedido   aviso interno para a equipe separar o livro
-//   pedido.enviado       postado nos Correios, com o código de rastreio
+//   pedido.enviado       saiu para entrega (transportadora), com o rastreio quando houver
 //   pedido.entregue      entregue
 //   leitura.acompanhamento  10 dias depois da entrega: como está a leitura
 //   pagamento.vencido    a fatura venceu sem pagamento
@@ -205,14 +205,14 @@ const MODELOS = {
     const nome = primeiroNome(p.nome);
     return {
       assunto: `Pagamento confirmado · pedido #${numero(p)}`,
-      previa: 'Está pago. Agora o livro vai para a embalagem, e o rastreio chega por e-mail.',
+      previa: 'Está pago. Agora o livro vai para a embalagem, e avisamos quando sair para entrega.',
       chapeu: 'Pagamento confirmado',
       titulo: 'Está pago.<br>Agora é com a gente.',
       corpo: etapas(1)
         + comCapa(paragrafo(`Obrigado, ${esc(nome)}. Seu pagamento foi confirmado e o seu exemplar de <strong>Além do Lucro</strong> já está sendo preparado.`)
-          + paragrafo('Assim que ele for postado nos Correios, você recebe aqui o código de rastreio.'))
+          + paragrafo('Assim que ele sair para entrega, você recebe um aviso por aqui.'))
         + resumo(p, p.pago_em ? [['Pago em', dataBR(p.pago_em)]] : []),
-      texto: [`Obrigado, ${nome}. O pagamento do pedido #${numero(p)} foi confirmado (${brl(p.valor_total)}).`, `Entrega: ${enderecoLinha(p.endereco)}.`, 'Quando o livro for postado, mandamos o código de rastreio.'],
+      texto: [`Obrigado, ${nome}. O pagamento do pedido #${numero(p)} foi confirmado (${brl(p.valor_total)}).`, `Entrega: ${enderecoLinha(p.endereco)}.`, 'Quando o livro sair para entrega, avisamos por aqui.'],
     };
   },
 
@@ -226,9 +226,9 @@ const MODELOS = {
       titulo: 'Novo pedido<br>para separar.',
       corpo: paragrafo(`<strong>${esc(p.nome)}</strong> · ${esc(p.email)}${p.celular ? ' · ' + esc(p.celular) : ''}`)
         + resumo(p, p.frete_nome ? [['Serviço', p.frete_nome]] : [])
-        + paragrafo('A etiqueta está no carrinho do Melhor Envio. Confira os dados e compre a etiqueta no painel.')
-        + botao('Abrir o Melhor Envio', 'https://melhorenvio.com.br/painel/carrinho'),
-      texto: [`Novo pedido pago #${numero(p)}`, `${p.nome} · ${p.email} · ${p.celular || ''}`, `Entrega: ${enderecoLinha(p.endereco)}`, 'Etiqueta no carrinho do Melhor Envio.'],
+        + paragrafo('O pedido entra na remessa da transportadora que sai na virada do dia. Para acompanhar ou enviar antes, use o painel de vendas.')
+        + botao('Abrir o painel de vendas', MARCA.site + '/painel'),
+      texto: [`Novo pedido pago #${numero(p)}`, `${p.nome} · ${p.email} · ${p.celular || ''}`, `Entrega: ${enderecoLinha(p.endereco)}`, `Entra na remessa da transportadora da virada do dia. Painel: ${MARCA.site}/painel`],
       tags: [{ name: 'tipo', value: 'interno' }],
     };
   },
@@ -242,12 +242,12 @@ const MODELOS = {
       chapeu: `Pedido #${numero(p)}`,
       titulo: 'Seu livro<br>está a caminho.',
       corpo: etapas(2)
-        + paragrafo(`${esc(nome)}, o seu exemplar foi postado${p.frete_nome ? ` por <strong>${esc(p.frete_nome)}</strong>` : ' nos Correios'}.`)
+        + paragrafo(`${esc(nome)}, o seu exemplar saiu para entrega${p.frete_nome ? ` por <strong>${esc(p.frete_nome)}</strong>` : ''}.`)
         + (p.rastreio ? `${rotulo('Código de rastreio')}<p style="margin:0 0 20px;font-family:${FONTE_TITULO};font-size:30px;letter-spacing:2px;color:${MARCA.tinta};">${esc(p.rastreio)}</p>` : '')
         + (url ? botao('Acompanhar a entrega', url) : '')
         + (p.rastreio ? paragrafo(`<span style="color:${MARCA.cinza};font-size:14px;">O código pode levar algumas horas para aparecer no sistema de rastreio.</span>`) : '')
         + (p.endereco ? resumo(p) : ''),
-      texto: [`${nome}, seu livro foi postado${p.frete_nome ? ' por ' + p.frete_nome : ''}.`, p.rastreio ? `Rastreio: ${p.rastreio}` : '', url ? `Acompanhe: ${url}` : ''],
+      texto: [`${nome}, seu livro saiu para entrega${p.frete_nome ? ' por ' + p.frete_nome : ''}.`, p.rastreio ? `Rastreio: ${p.rastreio}` : '', url ? `Acompanhe: ${url}` : ''],
     };
   },
 
@@ -259,7 +259,7 @@ const MODELOS = {
       chapeu: 'Entregue',
       titulo: 'Chegou.<br>Agora é a<br>sua vez.',
       corpo: etapas(3)
-        + paragrafo(`${esc(nome)}, os Correios confirmaram a entrega do seu exemplar de <strong>Além do Lucro</strong>.`)
+        + paragrafo(`${esc(nome)}, a entrega do seu exemplar de <strong>Além do Lucro</strong> foi confirmada.`)
         + paragrafo('Uma sugestão: antes de começar, faça o balanço da abertura do site. Ele mostra qual área da sua vida está pedindo atenção, e o sumário indica em que página começa esse capítulo.')
         + botao('Fazer o meu balanço', MARCA.site + '/?balanco=1')
         + paragrafo(`<span style="color:${MARCA.cinza};font-size:14px;">Se algo chegou diferente do esperado, escreva para <a href="mailto:${MARCA.contato}">${MARCA.contato}</a>. As regras de troca estão em <a href="${MARCA.site}/trocas">eusoudiogofaria.com.br/trocas</a>.</span>`),
