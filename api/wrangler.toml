@@ -13,6 +13,9 @@ routes = [
 
 [vars]
 SITE_URL = "https://eusoudiogofaria.com.br"
+# Retorno depois do pagamento: passa por adaptservice.api.br (o site cadastrado no Asaas) e volta para /obrigado desta loja
+RETORNO_URL = "https://adaptservice.api.br/retorno"
+LOJA = "diogo"
 ASAAS_AMBIENTE = "producao"
 MELHORENVIO_AMBIENTE = "producao"
 PRECO_IMPRESSO = "59.90"                   # preço do livro impresso (frete grátis)
