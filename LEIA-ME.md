@@ -76,6 +76,14 @@ Zona `eusoudiogofaria.com.br` criada em 19/12/2026 na Cloudflare do Diogo (conta
 
 Falta: trocar os servidores DNS no registro.br de `ns1/ns2.dns-parking.com` para `greg.ns.cloudflare.com` e `thea.ns.cloudflare.com`. Quando a zona ficar ativa, mudar a emissora do certificado para **Google Trust Services** (aceita por aparelhos antigos). Depois disso, registro novo no domínio se cria na Cloudflare, não na Hostinger.
 
+### adaptservice.api.br (Adapt Service, aparece no comprovante do Asaas)
+
+Zona criada em 20/12/2026 na mesma conta Cloudflare (zona `879be3cd1de4a733cd0fb1f09b9dc682`). Registros copiados do Registro.br: e-mail Hostinger (MX `mx1`/`mx2`, SPF, DKIM `hostingermail-a/b/c` como CNAME sem proxy, `autoconfig`), DMARC e o TXT de verificação da Hostinger. Configurações iguais às de `eusoudiogofaria.com.br` (SSL "Full", "Always Use HTTPS", Email Obfuscation e Rocket Loader desligados). Ainda não há site.
+
+Falta: trocar os servidores DNS no registro.br para `greg.ns.cloudflare.com` e `thea.ns.cloudflare.com`. Quando a zona ficar ativa, mudar a emissora do certificado para **Google Trust Services**.
+
+No Asaas, o e-mail da conta passou a ser `contato@adaptservice.api.br`. O site da conta continua `https://eusoudiogofaria.com.br`: o checkout devolve o comprador para esse domínio, e o Asaas recusa a cobrança se ele não for o site cadastrado.
+
 ## Painel de vendas
 
 `https://www.eusoudiogofaria.com.br/painel`: lista de pedidos com status, busca (nome, e-mail, CPF, nº), resumo (pagos para enviar, vendidos, valor bruto recebido, aguardando pagamento), endereço para copiar, link da fatura no Asaas e planilha (CSV). Enquanto o Melhor Envio está desligado, o envio é manual: postou nos Correios, abra o pedido, digite o rastreio e clique em **Marcar como enviado** (o cliente recebe o e-mail com o rastreio). Quando o rastreio mostrar entregue, **Marcar como entregue** (e-mail de entrega e, 10 dias depois, o de acompanhamento da leitura).
