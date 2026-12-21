@@ -80,7 +80,9 @@ Falta: trocar os servidores DNS no registro.br de `ns1/ns2.dns-parking.com` para
 
 Zona criada em 20/12/2026 na mesma conta Cloudflare (zona `879be3cd1de4a733cd0fb1f09b9dc682`). Registros copiados do Registro.br: e-mail Hostinger (MX `mx1`/`mx2`, SPF, DKIM `hostingermail-a/b/c` como CNAME sem proxy, `autoconfig`), DMARC e o TXT de verificação da Hostinger. Configurações iguais às de `eusoudiogofaria.com.br` (SSL "Full", "Always Use HTTPS", Email Obfuscation e Rocket Loader desligados). Site: Worker `adaptservice-site` (código em `infra/adaptservice/`), com rotas `adaptservice.api.br/*` e `www.adaptservice.api.br/*` e registros AAAA `100::` com proxy. Mostra uma página preta com "Adapt Service · Integradora de soluções" e faz o **retorno do Asaas**: `/retorno?loja=diogo|laiz&pedido=ID` redireciona para `/obrigado` da loja certa (só aceita as duas lojas).
 
-Falta: trocar os servidores DNS no registro.br para `greg.ns.cloudflare.com` e `thea.ns.cloudflare.com`. Quando a zona ficar ativa, mudar a emissora do certificado para **Google Trust Services**.
+Zona ativa desde 21/12/2026 (servidores DNS trocados no registro.br), com certificado Google Trust Services. Página e os dois retornos conferidos no navegador.
+
+E-mail (Hostinger, plano com 1 caixa): caixa `suporte@adaptservice.api.br`, com o alias `contato@adaptservice.api.br`. Recebimento testado.
 
 No Asaas, o e-mail da conta passou a ser `contato@adaptservice.api.br` e o site da conta passou a ser `adaptservice.api.br`. O Asaas aceita um único site por conta e recusa a cobrança se o retorno (`successUrl`) não for nesse domínio. Por isso as duas APIs (`alem-do-lucro-api` e `amarternidade-api`) mandam o comprador para `https://adaptservice.api.br/retorno?loja=...&pedido=...` (`RETORNO_URL` e `LOJA` no `wrangler.toml`).
 
