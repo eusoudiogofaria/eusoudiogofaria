@@ -14,7 +14,7 @@ A API da loja não envia e-mail. Cada etapa do pedido vira um **evento** que a A
 | `pedido.entregue` | Melhor Envio: entregue | Chegou. Agora é a sua vez. |
 | `leitura.acompanhamento` | 10 dias depois da entrega | {nome}, como está a leitura? |
 | `pagamento.vencido` | a fatura venceu | O link do seu pedido venceu |
-| `pedido.reembolsado` | reembolso no Asaas | Reembolso feito · pedido #… |
+| `pedido.reembolsado` | reembolso no Asaas | Reembolso feito · pedido #… (no parcial, com `reembolso_parcial: true`: Reembolso parcial feito · pedido #…; sem `valor_reembolso`, o texto não diz quanto) |
 | `nota.emitida` | quando o emissor de NF-e estiver ligado | Nota fiscal do pedido #… (PDF e XML anexados) |
 | `lead.balanco` | alguém deixa o e-mail no balanço da abertura | O seu balanço, como prometido |
 

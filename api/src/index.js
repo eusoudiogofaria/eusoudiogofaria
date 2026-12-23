@@ -33,7 +33,7 @@
 //
 // Preços e frete são SEMPRE recalculados aqui; nada que vem do navegador é usado como valor.
 
-import { soDigitos, round2, emailValido, cpfValido, iguaisSeguro, arquivoRemessa, base64Utf8 } from './util.js';
+import { soDigitos, round2, emailValido, cpfValido, iguaisSeguro, arquivoRemessa, base64Utf8, reembolsoAsaas } from './util.js';
 
 // áreas do balanço da abertura → capítulo e página do livro (mesmos dados do sumário do site)
 const AREAS = {
@@ -156,7 +156,8 @@ async function webhookAsaas(req, env, ctx) {
     if (r.meta.changes) ctx.waitUntil(notificarPedido(env, 'pagamento.vencido', pedido.id));
   } else if (['PAYMENT_REFUNDED', 'PAYMENT_PARTIALLY_REFUNDED'].includes(ev.event)) {
     const r = await env.DB.prepare("UPDATE pedidos SET status = 'reembolsado' WHERE id = ?1 AND status <> 'reembolsado'").bind(pedido.id).run();
-    if (r.meta.changes) ctx.waitUntil(notificarPedido(env, 'pedido.reembolsado', pedido.id, { valor_reembolso: Number(pg.refundedValue || pg.value) || undefined }));
+    const { parcial, valor } = reembolsoAsaas(pg, pedido.valor_total, ev.event === 'PAYMENT_PARTIALLY_REFUNDED');
+    if (r.meta.changes) ctx.waitUntil(notificarPedido(env, 'pedido.reembolsado', pedido.id, { valor_reembolso: valor, ...(parcial ? { reembolso_parcial: true } : {}) }));
   }
   return json({ ok: true });
 }

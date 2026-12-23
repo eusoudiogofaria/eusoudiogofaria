@@ -23,5 +23,8 @@ for (const ev of Object.keys(MODELOS)) {
   writeFileSync(join(dir, arq), m.html);
   itens.push(`<li><a href="${arq}">${ev}</a> — ${m.assunto.replace(/</g, '&lt;')}</li>`);
 }
+const parcial = montarEmail('pedido.reembolsado', { ...pedido, valor_reembolso: 10, reembolso_parcial: true });
+writeFileSync(join(dir, 'pedido-reembolsado-parcial.html'), parcial.html);
+itens.push(`<li><a href="pedido-reembolsado-parcial.html">pedido.reembolsado (parcial)</a> — ${parcial.assunto}</li>`);
 writeFileSync(join(dir, 'index.html'), `<!doctype html><meta charset="utf-8"><title>E-mails</title><body style="font-family:system-ui;padding:32px"><h1>E-mails da loja</h1><ul style="line-height:2">${itens.join('')}</ul>`);
 console.log(itens.length, 'prévias em', dir);

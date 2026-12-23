@@ -299,15 +299,19 @@ const MODELOS = {
 
   'pedido.reembolsado'(p) {
     const nome = primeiroNome(p.nome);
+    // no parcial sem valor (a API não soube quanto foi), o e-mail não diz número nenhum
+    const parcial = !!p.reembolso_parcial;
+    const valor = p.valor_reembolso || !parcial ? brl(p.valor_reembolso || p.valor_total) : '';
+    const feito = (v) => (parcial ? 'um reembolso parcial' : 'o reembolso') + (v ? ` de ${v}` : '');
     return {
-      assunto: `Reembolso feito · pedido #${numero(p)}`,
-      previa: `Devolvemos ${brl(p.valor_reembolso || p.valor_total)}. Veja quando o valor aparece.`,
+      assunto: `Reembolso ${parcial ? 'parcial ' : ''}feito · pedido #${numero(p)}`,
+      previa: `${valor ? `Devolvemos ${valor}${parcial ? ', uma parte do pedido' : ''}` : 'Fizemos um reembolso parcial'}. Veja quando o valor aparece.`,
       chapeu: `Pedido #${numero(p)}`,
-      titulo: 'Reembolso<br>feito.',
-      corpo: paragrafo(`Olá, ${esc(nome)}. Fizemos o reembolso de <strong>${brl(p.valor_reembolso || p.valor_total)}</strong> referente ao pedido #${numero(p)}.`)
+      titulo: parcial ? 'Reembolso<br>parcial.' : 'Reembolso<br>feito.',
+      corpo: paragrafo(`Olá, ${esc(nome)}. Fizemos ${feito(valor && `<strong>${valor}</strong>`)} referente ao pedido #${numero(p)}.`)
         + paragrafo('No Pix, o valor volta para a conta de origem em instantes. No cartão, o estorno aparece na fatura em até duas faturas, conforme o banco emissor.')
         + paragrafo(`Se ficou alguma dúvida, escreva para <a href="mailto:${MARCA.contato}">${MARCA.contato}</a>.`),
-      texto: [`Olá, ${nome}. Fizemos o reembolso de ${brl(p.valor_reembolso || p.valor_total)} do pedido #${numero(p)}.`, 'Pix: volta em instantes. Cartão: aparece em até duas faturas.'],
+      texto: [`Olá, ${nome}. Fizemos ${feito(valor)} ${valor ? 'do' : 'referente ao'} pedido #${numero(p)}.`, 'Pix: volta em instantes. Cartão: aparece em até duas faturas.'],
     };
   },
 

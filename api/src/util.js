@@ -1,6 +1,25 @@
 // Funções puras, testáveis sem o ambiente do Worker.
 export const soDigitos = (s) => String(s || '').replace(/\D/g, '');
 export const round2 = (n) => Math.round(n * 100) / 100;
+/**
+ * Quanto o Asaas já devolveu da cobrança: o maior entre "refundedValue" e a soma dos reembolsos feitos (refunds, DONE).
+ * Vazio quando o aviso não diz. Com "andamento", conta também os que ainda não foram concluídos.
+ */
+export function valorDevolvido(pg, andamento = false) {
+  const conta = (x) => x?.status === 'DONE' || (andamento && x?.status !== 'CANCELLED');
+  const soma = (Array.isArray(pg.refunds) ? pg.refunds : []).filter(conta).reduce((t, x) => t + (Number(x?.value) || 0), 0);
+  return Math.max(Number(pg.refundedValue) || 0, round2(soma)) || null;
+}
+/**
+ * O reembolso de um aviso do Asaas. Parciais que somam tudo o que foi pago são um total.
+ * "valor" é o que se diz ao comprador: só no total ele pode vir do valor da cobrança; no parcial desconhecido fica vazio.
+ */
+export function reembolsoAsaas(pg, valorTotal, avisoParcial) {
+  const devolvido = valorDevolvido(pg);
+  const pago = round2(Math.max(Number(valorTotal) || 0, Number(pg.value) || 0));
+  const parcial = avisoParcial && !(devolvido && round2(devolvido) >= pago);
+  return { parcial, devolvido, pago, valor: devolvido || (parcial ? null : Number(pg.value) || undefined) };
+}
 export const emailValido = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(e || ''));
 export const escapar = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export function cpfValido(c) {

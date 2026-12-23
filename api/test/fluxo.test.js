@@ -4,7 +4,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
+import { createRequire } from 'node:module';
 import worker from '../src/index.js';
+import { reembolsoAsaas } from '../src/util.js';
+
+const { montarEmail } = createRequire(import.meta.url)('../../infra/n8n/emails/modelos.js');
 
 function d1() {
   const db = new DatabaseSync(':memory:');
@@ -255,4 +259,53 @@ test('remessa: virada do dia junta os pagos, arquivo no modelo, envio registrado
   assert.equal(f.status, 502);
   assert.equal((await chamar('/api/painel/remessas/enviar', { headers: { cookie }, body: { para: 'x' } })).status, 400);
   assert.equal((await chamar('/api/painel/remessas', { method: 'GET' })).status, 401);
+});
+
+/** O e-mail como sai do nó "Montar e-mail" do fluxo gerado, que é o que o n8n roda. */
+function emailDoFluxo(evento, dados) {
+  const fluxo = JSON.parse(readFileSync(new URL('../../infra/n8n/fluxos/loja-emails.json', import.meta.url), 'utf8'));
+  const codigo = fluxo.nodes.find((n) => n.name === 'Montar e-mail').parameters.jsCode;
+  return new Function('$input', codigo)({ all: () => [{ json: { evento, dados } }] })[0].json.email;
+}
+
+test('reembolso: quanto foi devolvido e se foi parcial', () => {
+  const r = (pg, parcial = true) => { const { parcial: p, valor } = reembolsoAsaas({ value: 59.9, ...pg }, 59.9, parcial); return [p, valor]; };
+  const itens = (...v) => ({ refunds: v.map(([value, status]) => ({ value, status })) });
+  assert.deepEqual(r({ refundedValue: 10 }), [true, 10]);
+  assert.deepEqual(r(itens([10, 'DONE'], [5, 'DONE'], [20, 'PENDING'], [3, 'CANCELLED'])), [true, 15]);
+  assert.deepEqual(r({ refundedValue: 10, ...itens([10, 'DONE'], [5, 'DONE']) }), [true, 15], 'o maior dos dois');
+  assert.deepEqual(r({ refundedValue: 20, ...itens([5, 'DONE']) }), [true, 20]);
+  assert.deepEqual(r({ refunds: null }), [true, null], 'parcial sem valor conhecido nunca usa o valor da cobrança');
+  assert.deepEqual(r(itens([10, 'PENDING'])), [true, null]);
+  assert.deepEqual(r(itens([20, 'DONE'], [39.9, 'DONE'])), [false, 59.9], 'parciais que somam tudo');
+  assert.deepEqual(r({ refunds: null }, false), [false, 59.9]);
+  assert.deepEqual(reembolsoAsaas({}, 59.9, false).valor, undefined);
+});
+
+test('e-mail do reembolso parcial: com o valor devolvido, ou sem número quando ele não veio', async () => {
+  for (const [event, pg, extra, tem, naoTem] of [
+    ['PAYMENT_PARTIALLY_REFUNDED', { refunds: [{ value: 10, status: 'DONE' }] }, { valor_reembolso: 10, reembolso_parcial: true }, /reembolso parcial de (<strong>)?R\$ 10,00/, /59,90/],
+    ['PAYMENT_PARTIALLY_REFUNDED', {}, { valor_reembolso: null, reembolso_parcial: true }, /Fizemos um reembolso parcial referente/, /R\$/],
+    ['PAYMENT_REFUNDED', {}, { valor_reembolso: 59.9 }, /Fizemos o reembolso de (<strong>)?R\$ 59,90/, /parcial/i],
+  ]) {
+    const { chamar, eventos } = ambiente();
+    const id = (await chamar('/api/checkout', { body: CHECKOUT })).json.pedido;
+    const asaas = (ev) => chamar('/api/webhook/asaas', { body: { event: ev, payment: { externalReference: id, value: 59.9, ...pg } }, headers: { 'asaas-access-token': 'tok-asaas' } });
+    await asaas('PAYMENT_RECEIVED'); await asaas(event); await asaas(event);
+    const [aviso, ...outros] = eventos.filter((e) => e.evento === 'pedido.reembolsado');
+    assert.equal(outros.length, 0);
+    const { valor_reembolso, ...resto } = aviso.dados;
+    assert.deepEqual({ valor_reembolso, ...('reembolso_parcial' in resto ? { reembolso_parcial: resto.reembolso_parcial } : {}) }, extra);
+    const m = montarEmail(aviso.evento, aviso.dados);
+    const f = emailDoFluxo(aviso.evento, aviso.dados);
+    assert.deepEqual([f.subject, f.html, f.text], [m.assunto, m.html, m.texto], 'o fluxo foi gerado de novo');
+    for (const t of [m.html, m.texto]) { assert.match(t, tem); assert.doesNotMatch(t, naoTem); }
+    assert.equal(/parcial/i.test(m.assunto), event === 'PAYMENT_PARTIALLY_REFUNDED');
+  }
+});
+
+test('e-mail do reembolso com o aviso da API antiga (sem dizer se foi parcial) continua o de sempre', () => {
+  const base = { id: 'aaaaaaaa-1', nome: 'Mariana', email: 'm@exemplo.com', valor_total: 59.9 };
+  assert.match(montarEmail('pedido.reembolsado', { ...base, valor_reembolso: 10 }).texto, /Fizemos o reembolso de R\$ 10,00 do pedido/);
+  assert.match(montarEmail('pedido.reembolsado', base).texto, /Fizemos o reembolso de R\$ 59,90 do pedido/);
 });
