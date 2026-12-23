@@ -12,13 +12,15 @@ export function valorDevolvido(pg, andamento = false) {
 }
 /**
  * O reembolso de um aviso do Asaas. Parciais que somam tudo o que foi pago são um total.
- * "valor" é o que se diz ao comprador: só no total ele pode vir do valor da cobrança; no parcial desconhecido fica vazio.
+ * "valor" é o que se diz ao comprador: no total sem refundedValue, nunca menos que o valor da
+ * cobrança (uma parte pode ainda estar em andamento); no parcial desconhecido fica vazio.
  */
 export function reembolsoAsaas(pg, valorTotal, avisoParcial) {
   const devolvido = valorDevolvido(pg);
   const pago = round2(Math.max(Number(valorTotal) || 0, Number(pg.value) || 0));
   const parcial = avisoParcial && !(devolvido && round2(devolvido) >= pago);
-  return { parcial, devolvido, pago, valor: devolvido || (parcial ? null : Number(pg.value) || undefined) };
+  const valor = parcial || Number(pg.refundedValue) ? devolvido : Math.max(devolvido || 0, Number(pg.value) || 0) || undefined;
+  return { parcial, devolvido, pago, valor };
 }
 export const emailValido = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(e || ''));
 export const escapar = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

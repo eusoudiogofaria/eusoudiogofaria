@@ -279,6 +279,8 @@ test('reembolso: quanto foi devolvido e se foi parcial', () => {
   assert.deepEqual(r(itens([10, 'PENDING'])), [true, null]);
   assert.deepEqual(r(itens([20, 'DONE'], [39.9, 'DONE'])), [false, 59.9], 'parciais que somam tudo');
   assert.deepEqual(r({ refunds: null }, false), [false, 59.9]);
+  assert.deepEqual(r(itens([20, 'DONE'], [39.9, 'PENDING']), false), [false, 59.9], 'total com uma parte ainda em andamento');
+  assert.deepEqual(r({ refundedValue: 60.5, value: 59.9 }, false), [false, 60.5]);
   assert.deepEqual(reembolsoAsaas({}, 59.9, false).valor, undefined);
 });
 
