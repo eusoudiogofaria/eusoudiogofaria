@@ -1,0 +1,8 @@
+# Worker do domínio adaptservice.api.br (página institucional + retorno do Asaas).
+name = "adaptservice-site"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+routes = [
+  { pattern = "adaptservice.api.br/*", zone_name = "adaptservice.api.br" },
+  { pattern = "www.adaptservice.api.br/*", zone_name = "adaptservice.api.br" },
+]

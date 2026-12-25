@@ -126,7 +126,8 @@ async function checkout(req, env, ctx) {
   const payment = await asaas(env, '/payments', {
     customer: customer.id, billingType: 'UNDEFINED', value: total, dueDate: venc,
     description: 'Livro Além do Lucro (impresso) — frete grátis', externalReference: id,
-    callback: env.SITE_URL ? { successUrl: `${env.SITE_URL}/obrigado?pedido=${id}`, autoRedirect: true } : undefined,
+    // o Asaas aceita um único site por conta (adaptservice.api.br): o comprador volta por lá e segue para /obrigado desta loja
+    callback: { successUrl: `${env.RETORNO_URL || 'https://adaptservice.api.br/retorno'}?loja=${env.LOJA || 'diogo'}&pedido=${id}`, autoRedirect: true },
   });
   await env.DB.prepare(
     `INSERT INTO pedidos (id, formato, nome, email, cpf, celular, endereco, frete_valor, valor_livro, valor_total, asaas_customer, asaas_payment, pagamento_url, vencimento, status)

@@ -76,6 +76,16 @@ Zona `eusoudiogofaria.com.br` criada em 19/12/2026 na Cloudflare do Diogo (conta
 
 Falta: trocar os servidores DNS no registro.br de `ns1/ns2.dns-parking.com` para `greg.ns.cloudflare.com` e `thea.ns.cloudflare.com`. Quando a zona ficar ativa, mudar a emissora do certificado para **Google Trust Services** (aceita por aparelhos antigos). Depois disso, registro novo no domínio se cria na Cloudflare, não na Hostinger.
 
+### adaptservice.api.br (Adapt Service, aparece no comprovante do Asaas)
+
+Zona criada em 20/12/2026 na mesma conta Cloudflare (zona `879be3cd1de4a733cd0fb1f09b9dc682`). Registros copiados do Registro.br: e-mail Hostinger (MX `mx1`/`mx2`, SPF, DKIM `hostingermail-a/b/c` como CNAME sem proxy, `autoconfig`), DMARC e o TXT de verificação da Hostinger. Configurações iguais às de `eusoudiogofaria.com.br` (SSL "Full", "Always Use HTTPS", Email Obfuscation e Rocket Loader desligados). Site: Worker `adaptservice-site` (código em `infra/adaptservice/`), com rotas `adaptservice.api.br/*` e `www.adaptservice.api.br/*` e registros AAAA `100::` com proxy. Mostra uma página preta com "Adapt Service · Integradora de soluções" e faz o **retorno do Asaas**: `/retorno?loja=diogo|laiz&pedido=ID` redireciona para `/obrigado` da loja certa (só aceita as duas lojas).
+
+Zona ativa desde 21/12/2026 (servidores DNS trocados no registro.br), com certificado Google Trust Services. Página e os dois retornos conferidos no navegador.
+
+E-mail (Hostinger, plano com 1 caixa): caixa `suporte@adaptservice.api.br`, com o alias `contato@adaptservice.api.br`. Recebimento testado.
+
+No Asaas, o e-mail da conta passou a ser `contato@adaptservice.api.br` e o site da conta passou a ser `adaptservice.api.br`. O Asaas aceita um único site por conta e recusa a cobrança se o retorno (`successUrl`) não for nesse domínio. Por isso as duas APIs (`alem-do-lucro-api` e `amarternidade-api`) mandam o comprador para `https://adaptservice.api.br/retorno?loja=...&pedido=...` (`RETORNO_URL` e `LOJA` no `wrangler.toml`).
+
 ## Painel de vendas
 
 `https://www.eusoudiogofaria.com.br/painel`: lista de pedidos com status, busca (nome, e-mail, CPF, nº), resumo (pagos para enviar, vendidos, valor bruto recebido, aguardando pagamento), endereço para copiar, link da fatura no Asaas e planilha (CSV). Enquanto o Melhor Envio está desligado, o envio é manual: postou nos Correios, abra o pedido, digite o rastreio e clique em **Marcar como enviado** (o cliente recebe o e-mail com o rastreio). Quando o rastreio mostrar entregue, **Marcar como entregue** (e-mail de entrega e, 10 dias depois, o de acompanhamento da leitura).
